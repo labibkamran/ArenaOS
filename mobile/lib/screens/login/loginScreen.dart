@@ -30,12 +30,12 @@ class LoginScreen extends StatelessWidget {
                   AppSpacing.md,
                   AppSpacing.sm,
                   AppSpacing.md,
-                  AppSpacing.xl * 2,
+                  AppSpacing.lg,
                 ),
                 child: ConstrainedBox(
                   constraints: BoxConstraints(
                     minHeight:
-                        constraints.maxHeight - AppSpacing.sm - AppSpacing.xl * 2,
+                        constraints.maxHeight - AppSpacing.sm - AppSpacing.lg,
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -61,8 +61,11 @@ class LoginScreen extends StatelessWidget {
                           const SizedBox(height: AppSpacing.lg),
                           Semantics(
                             header: true,
-                            child: Text(
-                              'NaSCon\nLeague',
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                              'NaSCon League',
+                              maxLines: 1,
                               textAlign: TextAlign.center,
                               style: display?.copyWith(
                                 color: Colors.white,
@@ -70,6 +73,7 @@ class LoginScreen extends StatelessWidget {
                                 height: 1.05,
                                 letterSpacing: -1,
                               ),
+                            ),
                             ),
                           ),
                           const SizedBox(height: AppSpacing.sm),
