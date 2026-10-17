@@ -144,6 +144,23 @@ CREATE TABLE IF NOT EXISTS match_pins (
   product_id TEXT NOT NULL REFERENCES products(product_id)
 );
 
+CREATE TABLE IF NOT EXISTS price_changes (
+  variant_id TEXT NOT NULL REFERENCES variants(variant_id),
+  price_minor INTEGER NOT NULL CHECK (price_minor >= 0),
+  effective_from TIMESTAMPTZ NOT NULL,
+  PRIMARY KEY (variant_id, effective_from)
+);
+
+CREATE TABLE IF NOT EXISTS order_transitions (
+  seq BIGSERIAL PRIMARY KEY,
+  order_id TEXT NOT NULL REFERENCES orders(order_id),
+  from_status TEXT NOT NULL,
+  to_status TEXT NOT NULL,
+  changed_by TEXT NOT NULL,
+  refund_id TEXT,
+  changed_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 CREATE TABLE IF NOT EXISTS offline_actions (
   device_id TEXT NOT NULL,
   action_id TEXT NOT NULL,
@@ -158,6 +175,8 @@ CREATE TABLE IF NOT EXISTS app_state (
 `;
 
 export const resetTables = [
+  "order_transitions",
+  "price_changes",
   "offline_actions",
   "roster_requests",
   "roster_audit",

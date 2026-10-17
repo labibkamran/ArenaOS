@@ -2,6 +2,7 @@
 import { pool, withTransaction } from "../config/db";
 import { ApiError } from "../middleware/errorHandler";
 import { CheckoutRequest } from "../validators/checkoutValidator";
+import { effectivePriceSql } from "./catalogService";
 import { publishDomainEvent } from "./eventBus";
 import { priceOrder, PricedItem, ReceiptPayload, utcTimestamp } from "./orderPricing";
 import { chargeWithMockGateway } from "./paymentGateway";
@@ -33,7 +34,7 @@ async function findStoredOrder(request: CheckoutRequest): Promise<CheckoutResult
 
 async function loadPrices(request: CheckoutRequest): Promise<{ items: PricedItem[]; discountPercent: number }> {
   const ids = request.items.map((item) => item.variant_id);
-  const variants = await pool.query("SELECT variant_id, price_minor FROM variants WHERE variant_id = ANY($1)", [ids]);
+  const variants = await pool.query(`SELECT v.variant_id, ${effectivePriceSql} AS price_minor FROM variants v WHERE v.variant_id = ANY($1)`, [ids]);
   const prices = new Map(variants.rows.map((row) => [row.variant_id as string, row.price_minor as number]));
   const missing = ids.find((id) => !prices.has(id));
   if (missing) throw new ApiError(404, "VARIANT_NOT_FOUND", `Variant ${missing} does not exist.`, { variant_id: missing });

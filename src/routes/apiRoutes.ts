@@ -6,6 +6,9 @@ import {
   getFixtures,
   getHomeView,
   getMatch,
+  getOrders,
+  postOrderStatus,
+  postPriceSchedule,
   getProducts,
   getRosterSquads,
   getStandingsView,
@@ -34,3 +37,6 @@ apiRoutes.get("/roster/squads", requireAuth, getRosterSquads);
 apiRoutes.get("/products", requireAuth, getProducts);
 apiRoutes.post("/checkout", requireAuth, postMobileCheckout);
 apiRoutes.post("/sync", requireAuth, postSync);
+apiRoutes.get("/orders", requireAuth, getOrders);
+apiRoutes.post("/orders/:order_id/status", requireAuth, postOrderStatus);
+apiRoutes.post("/variants/:variant_id/price-schedule", requireAuth, postPriceSchedule);

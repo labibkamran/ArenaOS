@@ -347,6 +347,26 @@ describe.skipIf(!hasDatabase)("API integration", () => {
         .set("Authorization", `Bearer ${viewer}`)
         .send({ order_id: "mob-1", items: [{ variant_id: "var-scarf-001-OS", quantity: 1 }], discount_code: null, payment_token: "tok_success" });
       expect(bought.status).toBe(201);
+      const auth = (token: string) => ({ Authorization: `Bearer ${token}` });
+      expect((await api.get("/api/v1/orders").set(auth(viewer))).body.orders[0]).toMatchObject({ order_id: "mob-1", is_mine: true, next_statuses: [] });
+      expect((await api.get("/api/v1/orders").set(auth(manager))).body.orders[0].next_statuses).toEqual(["packed", "cancelled"]);
+      expect((await api.post("/api/v1/orders/mob-1/status").set(auth(viewer)).send({ status: "packed" })).status).toBe(403);
+      expect((await api.post("/api/v1/orders/mob-1/status").set(auth(manager)).send({ status: "delivered" })).body.error.code).toBe("ILLEGAL_TRANSITION");
+      const stockBefore = (await get("/api/v1/products", viewer)).body.products.find((p: { product_id: string }) => p.product_id === "prod-scarf-001").variants[0].stock;
+      const cancelled = await api.post("/api/v1/orders/mob-1/status").set(auth(manager)).send({ status: "cancelled" });
+      expect(cancelled.body).toMatchObject({ status: "cancelled", history: [{ from_status: "paid", to_status: "cancelled" }] });
+      expect(cancelled.body.refund_id).toMatch(/^ref_/);
+      const stockAfter = (await get("/api/v1/products", viewer)).body.products.find((p: { product_id: string }) => p.product_id === "prod-scarf-001").variants[0].stock;
+      expect(stockAfter).toBe(stockBefore + 1);
+      expect((await api.post("/api/v1/orders/none/status").set(auth(manager)).send({ status: "packed" })).status).toBe(404);
+      const scheduled = await api
+        .post("/api/v1/variants/var-scarf-001-OS/price-schedule")
+        .set(auth(manager))
+        .send({ price_minor: 99000, effective_from: "2026-01-01T00:00:00Z" });
+      expect(scheduled.status).toBe(201);
+      const repriced = (await get("/api/v1/products", viewer)).body.products.find((p: { product_id: string }) => p.product_id === "prod-scarf-001");
+      expect(repriced.variants[0].price_minor).toBe(99000);
+      expect((await api.post("/api/v1/variants/var-scarf-001-OS/price-schedule").set(auth(viewer)).send({ price_minor: 1, effective_from: "2026-01-01T00:00:00Z" })).status).toBe(403);
       const sync = await api
         .post("/api/v1/sync")
         .set("Authorization", `Bearer ${viewer}`)

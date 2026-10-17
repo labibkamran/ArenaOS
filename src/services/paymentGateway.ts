@@ -17,3 +17,7 @@ export function chargeWithMockGateway(token: string): GatewayResult {
   if (token === "tok_capture_fail") return { ok: false, code: "PAYMENT_CAPTURE_FAILED", authorization_id: authorizationId, voided: true };
   return { ok: true, authorization_id: authorizationId, capture_id: shortId("cap") };
 }
+
+export function refundWithMockGateway(captureId: string): { refund_id: string; capture_id: string; state: "refunded" } {
+  return { refund_id: shortId("ref"), capture_id: captureId, state: "refunded" };
+}

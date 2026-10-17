@@ -15,7 +15,7 @@ const areas = {
   ],
   scoring: ["scoreProjection", "signatureService", "eventService", "sportService", "eventValidator", "sportValidator", "scoringController"],
   standings: ["standingsEngine", "leagueService", "leagueValidator", "leagueController"],
-  store: ["checkoutService", "orderPricing", "paymentGateway", "receiptPdf", "checkoutValidator", "storeController"],
+  store: ["checkoutService", "orderPricing", "paymentGateway", "receiptPdf", "checkoutValidator", "storeController", "orderService", "catalogService"],
   roster: ["rosterRules", "rosterService", "rosterValidator", "rosterController"],
   rbac: ["rbacPolicy", "tokenService", "authenticate", "rateLimiter", "authService", "rbacController"],
 };

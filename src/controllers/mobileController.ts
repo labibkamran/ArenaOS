@@ -4,7 +4,8 @@ import { z } from "zod";
 import { pool } from "../config/db";
 import { currentPrincipal } from "../middleware/authenticate";
 import { Principal } from "../models/userModel";
-import { listProducts } from "../services/catalogService";
+import { listProducts, schedulePriceChange } from "../services/catalogService";
+import { changeOrderStatus, listOrders } from "../services/orderService";
 import { checkout } from "../services/checkoutService";
 import { getClubProfile, getRosterOptions } from "../services/clubService";
 import { loadMatch } from "../services/eventService";
@@ -86,6 +87,23 @@ export async function postMobileCheckout(req: Request, res: Response): Promise<v
     payment: { token: body.payment_token },
   });
   res.status(result.created ? 201 : 200).json(result.body);
+}
+
+export async function getOrders(_req: Request, res: Response): Promise<void> {
+  res.json(await listOrders(currentPrincipal(res)));
+}
+
+export async function postOrderStatus(req: Request, res: Response): Promise<void> {
+  const { status } = parseRequest(z.object({ status: z.enum(["packed", "shipped", "delivered", "cancelled", "refunded"]) }), req.body);
+  res.json(await changeOrderStatus(currentPrincipal(res), String(req.params.order_id), status));
+}
+
+export async function postPriceSchedule(req: Request, res: Response): Promise<void> {
+  const body = parseRequest(
+    z.object({ price_minor: z.number().int().min(0), effective_from: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/) }),
+    req.body,
+  );
+  res.status(201).json(await schedulePriceChange(currentPrincipal(res), String(req.params.variant_id), body.price_minor, body.effective_from));
 }
 
 function actionGuard(principal: Principal) {
