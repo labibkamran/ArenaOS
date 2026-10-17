@@ -14,10 +14,11 @@ StatusLabel qualificationLabel(String status) => switch (status) {
 String diffText(num value) => value is int ? (value > 0 ? '+$value' : '$value') : (value > 0 ? '+${value.toStringAsFixed(3)}' : value.toStringAsFixed(3));
 
 class StandingsTable extends StatelessWidget {
-  const StandingsTable({super.key, required this.standings, this.highlightTeamId});
+  const StandingsTable({super.key, required this.standings, this.highlightTeamId, this.onlyHighlighted = false});
 
   final Standings standings;
   final String? highlightTeamId;
+  final bool onlyHighlighted;
 
   @override
   Widget build(BuildContext context) {
@@ -34,9 +35,9 @@ class StandingsTable extends StatelessWidget {
             SizedBox(width: 40, child: Tooltip(message: 'Points', child: Text('Pts', textAlign: TextAlign.end, style: header))),
           ]),
         ),
-        for (final row in standings.rows) ...[
+        for (final row in standings.rows.where((row) => !onlyHighlighted || row.teamId == highlightTeamId)) ...[
           _StandingRowTile(row: row, name: standings.nameOf(row.teamId), isYou: row.teamId == highlightTeamId),
-          if (row.rank == standings.qualificationSpots && row.rank < standings.rows.length) const _PlayoffLine(),
+          if (!onlyHighlighted && row.rank == standings.qualificationSpots && row.rank < standings.rows.length) const _PlayoffLine(),
         ],
         const SizedBox(height: AppSpacing.sm),
       ],

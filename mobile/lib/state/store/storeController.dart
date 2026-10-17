@@ -66,6 +66,12 @@ class StoreController extends ChangeNotifier {
             )
             .toList();
 
+  int get ordersToPack => orders.where((order) => order.status == 'paid' && order.nextStatuses.isNotEmpty).length;
+
+  int get revenueMinor => orders
+      .where((order) => order.status != 'cancelled' && order.status != 'refunded')
+      .fold(0, (sum, order) => sum + order.totalMinor);
+
   int get cartCount => cart.fold(0, (sum, line) => sum + line.quantity);
   int get cartTotalMinor => cart.fold(0, (sum, line) => sum + line.totalMinor);
 

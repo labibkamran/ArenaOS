@@ -27,6 +27,13 @@ class LeagueController extends ChangeNotifier {
     notifyListeners();
   }
 
+  bool standingsClubOnly = false;
+
+  void setStandingsClubOnly(bool value) {
+    standingsClubOnly = value;
+    notifyListeners();
+  }
+
   String query = '';
 
   void setQuery(String value) {

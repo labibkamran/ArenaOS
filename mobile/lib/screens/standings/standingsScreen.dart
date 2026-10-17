@@ -60,7 +60,30 @@ class StandingsScreen extends StatelessWidget {
                     title: 'League table',
                     subtitle: 'Points first, then the tie-breakers below.',
                     leading: const Icon(Icons.leaderboard_outlined),
-                    child: StandingsTable(standings: standings, highlightTeamId: deps.auth.user?.clubId),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      if (deps.auth.user?.clubId != null)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.sm, AppSpacing.md, 0),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: FilterChip(
+                              avatar: Icon(league.standingsClubOnly ? Icons.check : Icons.shield_outlined, size: 18, color: league.standingsClubOnly ? Colors.white : AppColors.ink),
+                              showCheckmark: false,
+                              label: Text('Our club only', style: TextStyle(color: league.standingsClubOnly ? Colors.white : AppColors.ink, fontWeight: FontWeight.w700)),
+                              selected: league.standingsClubOnly,
+                              selectedColor: AppColors.night,
+                              backgroundColor: Colors.white.withValues(alpha: 0.85),
+                              side: BorderSide(color: league.standingsClubOnly ? AppColors.night : Colors.white),
+                              onSelected: league.setStandingsClubOnly,
+                            ),
+                          ),
+                        ),
+                      StandingsTable(
+                        standings: standings,
+                        highlightTeamId: deps.auth.user?.clubId,
+                        onlyHighlighted: league.standingsClubOnly && deps.auth.user?.clubId != null,
+                      ),
+                    ]),
                   ),
                   const SectionCard(
                     title: 'How ties are broken',

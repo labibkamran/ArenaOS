@@ -6,6 +6,7 @@ import '../../components/layout/glassSheet.dart';
 import '../../components/layout/appTopBar.dart';
 import '../../components/shared/appToast.dart';
 import '../../components/shared/messageView.dart';
+import '../../components/shared/noticeBanner.dart';
 import '../../components/shared/primaryButton.dart';
 import '../../components/store/variantPicker.dart';
 import '../../models/productModel.dart';
@@ -147,7 +148,12 @@ class _ProductScreenState extends State<ProductScreen> {
                   ),
                 ]),
                 const SizedBox(height: AppSpacing.lg),
-                if (selected == null)
+                if (AppScope.of(context).auth.user?.isClubManager ?? false)
+                  NoticeBanner(
+                    message: 'Store manager view: customers buy this in the app. Stock above updates live after every sale or refund.',
+                    margin: EdgeInsets.zero,
+                  )
+                else if (selected == null)
                   const Text('All options are sold out.')
                 else
                   PrimaryButton(

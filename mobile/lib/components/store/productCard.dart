@@ -5,11 +5,20 @@ import '../../models/productModel.dart';
 import '../../theme/appTheme.dart';
 import '../shared/statusLabel.dart';
 
+StatusLabel _stockLabel(Product product) {
+  final total = product.variants.fold<int>(0, (sum, variant) => sum + variant.stock);
+  final lowest = product.variants.map((variant) => variant.stock).fold<int>(1 << 30, (min, value) => value < min ? value : min);
+  if (total == 0) return const StatusLabel(text: 'Out of stock', icon: Icons.block, color: AppColors.danger);
+  if (lowest <= 2) return StatusLabel(text: '$total in stock · low', icon: Icons.warning_amber_rounded, color: AppColors.warning);
+  return StatusLabel(text: '$total in stock', icon: Icons.inventory_2_outlined, color: AppColors.success);
+}
+
 class ProductCard extends StatelessWidget {
-  const ProductCard({super.key, required this.product, required this.onTap});
+  const ProductCard({super.key, required this.product, required this.onTap, this.manageMode = false});
 
   final Product product;
   final VoidCallback onTap;
+  final bool manageMode;
 
   @override
   Widget build(BuildContext context) {
@@ -52,9 +61,12 @@ class ProductCard extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text('From ${formatPkr(product.fromPriceMinor)}', style: textTheme.titleMedium?.copyWith(color: AppColors.ink, fontWeight: FontWeight.w800)),
                   const SizedBox(height: 6),
-                  available
-                      ? const StatusLabel(text: 'In stock', icon: Icons.check_circle, color: AppColors.success)
-                      : const StatusLabel(text: 'Sold out', icon: Icons.block, color: AppColors.danger),
+                  if (manageMode)
+                    _stockLabel(product)
+                  else if (available)
+                    const StatusLabel(text: 'In stock', icon: Icons.check_circle, color: AppColors.success)
+                  else
+                    const StatusLabel(text: 'Sold out', icon: Icons.block, color: AppColors.danger),
                 ],
               ),
             ),
