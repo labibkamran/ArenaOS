@@ -4,6 +4,7 @@ import { ApiError, validationError } from "../middleware/errorHandler";
 import { MatchRecord, ScoreProjection, StoredEvent } from "../models/matchModel";
 import { SportConfig } from "../models/sportModel";
 import { EventRequest } from "../validators/eventValidator";
+import { notifyMatchChanged } from "./liveHub";
 import { projectMatch } from "./scoreProjection";
 import { canonicalJson, signRecord } from "./signatureService";
 import { requireSport } from "./sportService";
@@ -158,12 +159,15 @@ async function appendOnce(request: EventRequest, rawPayload: Record<string, unkn
 }
 
 export async function appendEvent(request: EventRequest, rawPayload: Record<string, unknown>): Promise<AppendResult> {
+  let result: AppendResult;
   try {
-    return await appendOnce(request, rawPayload);
+    result = await appendOnce(request, rawPayload);
   } catch (error) {
-    if ((error as { code?: string }).code === "23505") return appendOnce(request, rawPayload);
-    throw error;
+    if ((error as { code?: string }).code !== "23505") throw error;
+    result = await appendOnce(request, rawPayload);
   }
+  if (result.created) notifyMatchChanged(request.match_id);
+  return result;
 }
 
 export async function findEventReplay(request: EventRequest, rawPayload: Record<string, unknown>): Promise<"identical" | "different" | null> {

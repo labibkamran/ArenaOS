@@ -1,6 +1,19 @@
 // Rate-limited production API used by the mobile app (/api/v1)
 import { Router } from "express";
 import { getMe, getPing, postLogin } from "../controllers/authController";
+import {
+  getClub,
+  getFixtures,
+  getHomeView,
+  getMatch,
+  getProducts,
+  getRosterSquads,
+  getStandingsView,
+  postMobileCheckout,
+  postPin,
+  postSync,
+  streamMatch,
+} from "../controllers/mobileController";
 import { requireAuth } from "../middleware/authenticate";
 import { rollingWindowLimiter } from "../middleware/rateLimiter";
 
@@ -10,3 +23,14 @@ apiRoutes.use(rollingWindowLimiter(100, 10_000));
 apiRoutes.get("/ping", getPing);
 apiRoutes.post("/auth/login", postLogin);
 apiRoutes.get("/auth/me", requireAuth, getMe);
+apiRoutes.get("/home", requireAuth, getHomeView);
+apiRoutes.get("/leagues/:league_id/fixtures", requireAuth, getFixtures);
+apiRoutes.get("/leagues/:league_id/standings", requireAuth, getStandingsView);
+apiRoutes.get("/matches/:match_id", requireAuth, getMatch);
+apiRoutes.get("/matches/:match_id/stream", requireAuth, streamMatch);
+apiRoutes.post("/matches/:match_id/pin", requireAuth, postPin);
+apiRoutes.get("/clubs/:club_id", requireAuth, getClub);
+apiRoutes.get("/roster/squads", requireAuth, getRosterSquads);
+apiRoutes.get("/products", requireAuth, getProducts);
+apiRoutes.post("/checkout", requireAuth, postMobileCheckout);
+apiRoutes.post("/sync", requireAuth, postSync);

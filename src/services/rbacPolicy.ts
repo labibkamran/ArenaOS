@@ -10,6 +10,7 @@ export type Action =
   | "club.products.write"
   | "player.update"
   | "club.read"
+  | "league.read"
   | "platform.config";
 
 type Scope = "own_league" | "own_club" | "own_club_player" | "self" | "same_tenant";
@@ -21,6 +22,12 @@ export const policyMatrix: Record<Action, Partial<Record<Exclude<Role, "super_ad
   "club.products.write": { club_manager: "own_club" },
   "player.update": { club_manager: "own_club_player", player: "self" },
   "club.read": {
+    league_organizer: "same_tenant",
+    club_manager: "same_tenant",
+    player: "same_tenant",
+    viewer: "same_tenant",
+  },
+  "league.read": {
     league_organizer: "same_tenant",
     club_manager: "same_tenant",
     player: "same_tenant",

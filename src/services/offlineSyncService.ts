@@ -88,11 +88,14 @@ async function currentVersion(action: OfflineAction): Promise<number> {
   return typeof playerId === "string" ? playerVersion(playerId) : 0;
 }
 
-async function processAction(deviceId: string, action: OfflineAction): Promise<Outcome> {
+export type ActionGuard = (action: OfflineAction) => Promise<void>;
+
+async function processAction(deviceId: string, action: OfflineAction, guard?: ActionGuard): Promise<Outcome> {
   const seen = await pool.query("SELECT 1 FROM offline_actions WHERE device_id = $1 AND action_id = $2", [deviceId, action.action_id]);
   if (seen.rowCount === 1) return duplicate(await currentVersion(action));
   let outcome: Outcome;
   try {
+    if (guard) await guard(action);
     outcome = action.type === "score_event" ? await replayScoreEvent(action) : await replayRosterTransfer(action);
   } catch (error) {
     outcome = rejected(errorCode(error), 0);
@@ -105,14 +108,14 @@ async function processAction(deviceId: string, action: OfflineAction): Promise<O
   return outcome;
 }
 
-export async function syncOfflineActions(request: OfflineSyncRequest): Promise<Record<string, unknown>> {
+export async function syncOfflineActions(request: OfflineSyncRequest, guard?: ActionGuard): Promise<Record<string, unknown>> {
   const order = request.actions
     .map((action, index) => ({ action, index }))
     .sort((a, b) => (a.action.queued_at === b.action.queued_at ? a.index - b.index : a.action.queued_at < b.action.queued_at ? -1 : 1));
 
   const results: ActionResult[] = new Array(request.actions.length);
   for (const [position, { action, index }] of order.entries()) {
-    const outcome = await processAction(request.device_id, action);
+    const outcome = await processAction(request.device_id, action, guard);
     results[index] = { action_id: action.action_id, ...outcome, processed_order: position + 1 };
   }
   const count = (status: ActionResult["status"]) => results.filter((result) => result.status === status).length;

@@ -136,6 +136,14 @@ CREATE TABLE IF NOT EXISTS roster_requests (
   response JSONB NOT NULL
 );
 
+ALTER TABLE matches ADD COLUMN IF NOT EXISTS scheduled_at TIMESTAMPTZ;
+ALTER TABLE matches ADD COLUMN IF NOT EXISTS venue TEXT;
+
+CREATE TABLE IF NOT EXISTS match_pins (
+  match_id TEXT PRIMARY KEY REFERENCES matches(match_id),
+  product_id TEXT NOT NULL REFERENCES products(product_id)
+);
+
 CREATE TABLE IF NOT EXISTS offline_actions (
   device_id TEXT NOT NULL,
   action_id TEXT NOT NULL,
@@ -157,6 +165,7 @@ export const resetTables = [
   "roster_squads",
   "roster_leagues",
   "orders",
+  "match_pins",
   "match_events",
   "matches",
   "app_state",

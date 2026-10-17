@@ -15,7 +15,20 @@ import {
   seedUsers,
   seedVariants,
 } from "../migrations/seedData";
+import {
+  demoClubs,
+  demoFixtures,
+  demoLeagueConfig,
+  demoLeagueId,
+  demoPins,
+  demoProducts,
+  demoRosterLeague,
+  demoRosterPlayers,
+  demoSquads,
+  demoVariants,
+} from "../migrations/demoData";
 import { hashPassword } from "./passwordService";
+import { canonicalJson, signRecord } from "./signatureService";
 
 export interface ResetOptions {
   seed: number;
@@ -57,8 +70,59 @@ export async function resetBaseline(options: ResetOptions): Promise<Record<strin
     await insertRows(client, "variants", seedVariants.map((variant) => ({ ...variant, stock: stock[variant.variant_id] })));
     await insertRows(client, "discount_codes", seedDiscountCodes);
     await insertRows(client, "app_state", [{ key: "seed", value: options.seed }]);
+    await seedDemo(client);
   });
   return stock;
+}
+
+async function seedDemo(client: PoolClient): Promise<void> {
+  await insertRows(client, "clubs", demoClubs);
+  await client.query("UPDATE leagues SET config = $2 WHERE league_id = $1", [demoLeagueId, JSON.stringify(demoLeagueConfig)]);
+  for (const fixture of demoFixtures) {
+    await insertRows(client, "matches", [
+      {
+        match_id: fixture.match_id,
+        sport_id: "football",
+        league_id: demoLeagueId,
+        home_team_id: fixture.home,
+        away_team_id: fixture.away,
+        scheduled_at: fixture.scheduled_at,
+        venue: fixture.venue,
+      },
+    ]);
+    for (const [index, [type, payload]] of fixture.events.entries()) {
+      const eventId = `${fixture.match_id}-e${index + 1}`;
+      const signature = signRecord(eventId, payload);
+      const response = { event_id: eventId, match_id: fixture.match_id, type, sequence: index + 1, match_version: index + 1, signature };
+      await insertRows(client, "match_events", [
+        {
+          event_id: eventId,
+          match_id: fixture.match_id,
+          sequence: index + 1,
+          type,
+          payload,
+          signature,
+          request_key: canonicalJson({ match_id: fixture.match_id, type, payload }),
+          response,
+        },
+      ]);
+    }
+  }
+  await insertRows(client, "products", demoProducts);
+  await insertRows(client, "variants", demoVariants);
+  await insertRows(client, "match_pins", demoPins);
+  await insertRows(client, "roster_leagues", [{ league_id: demoLeagueId, config: demoRosterLeague }]);
+  await insertRows(client, "roster_squads", demoSquads.map((squad) => ({ squad_id: squad.squad_id, league_id: demoLeagueId, data: squad })));
+  await insertRows(
+    client,
+    "roster_players",
+    demoRosterPlayers.map((player) => ({
+      player_id: player.player_id,
+      league_id: demoLeagueId,
+      initial_squad_id: player.squad_id,
+      data: { ...player, league_id: demoLeagueId, parent_squad_id: null, registration_type: "initial", start_date: null, loan_end_date: null },
+    })),
+  );
 }
 
 export async function isSeeded(): Promise<boolean> {
