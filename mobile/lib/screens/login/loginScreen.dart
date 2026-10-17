@@ -22,7 +22,7 @@ class LoginScreen extends StatelessWidget {
       child: Scaffold(
         backgroundColor: AppColors.steel,
         body: PhotoBackdrop(
-          asset: 'assets/images/login_bg.jpg',
+          asset: 'assets/images/login_bg.webp',
           child: SafeArea(
             child: LayoutBuilder(
               builder: (context, constraints) => SingleChildScrollView(

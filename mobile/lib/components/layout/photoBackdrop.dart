@@ -26,7 +26,7 @@ class PhotoBackdrop extends StatelessWidget {
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               stops: [0, 0.38, 0.62, 1],
-              colors: [Color(0xCC1B2A44), Color(0x334A5D7E), Color(0x334A5D7E), Color(0xB31B2A44)],
+              colors: [Color(0x801B2A44), Color(0x001B2A44), Color(0x1A1B2A44), Color(0x991B2A44)],
             ),
           ),
         ),
