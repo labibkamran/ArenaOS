@@ -1,13 +1,22 @@
-// Role-aware home shell: bottom navigation for Fixtures, Standings, Store and Club with the sync status bar
+// Role-aware home shell: sliding bottom tab bar (Fixtures, Standings, Store, Club, Profile) under a top bar with the connection badge
 import 'package:flutter/material.dart';
 
 import '../../components/layout/appTopBar.dart';
+import '../../components/layout/slidingTabBar.dart';
 import '../../state/appScope.dart';
 import '../club/clubScreen.dart';
 import '../fixtures/fixturesScreen.dart';
-import '../settings/settingsScreen.dart';
+import '../profile/profileScreen.dart';
 import '../standings/standingsScreen.dart';
 import '../store/storeScreen.dart';
+
+const _tabs = [
+  TabItem(label: 'Fixtures', icon: Icons.event_outlined, selectedIcon: Icons.event),
+  TabItem(label: 'Standings', icon: Icons.leaderboard_outlined, selectedIcon: Icons.leaderboard),
+  TabItem(label: 'Store', icon: Icons.storefront_outlined, selectedIcon: Icons.storefront),
+  TabItem(label: 'Club', icon: Icons.shield_outlined, selectedIcon: Icons.shield),
+  TabItem(label: 'Profile', icon: Icons.person_outline, selectedIcon: Icons.person),
+];
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -36,19 +45,8 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final deps = AppScope.of(context);
     final user = deps.auth.user!;
-    final tenantName = deps.auth.home?.tenant?.name ?? 'NaSCon League';
-    const titles = ['Fixtures', 'Standings', 'Store', 'Club'];
     return Scaffold(
-      appBar: AppTopBar(
-        title: '${titles[_tab]} · $tenantName',
-        actions: [
-          IconButton(
-            tooltip: 'Settings and sign out',
-            icon: const Icon(Icons.account_circle),
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsScreen())),
-          ),
-        ],
-      ),
+      appBar: AppTopBar(title: _tabs[_tab].label),
       body: IndexedStack(
         index: _tab,
         children: [
@@ -56,18 +54,10 @@ class _HomeScreenState extends State<HomeScreen> {
           const StandingsScreen(),
           const StoreScreen(),
           ClubTab(user: user),
+          const ProfileScreen(),
         ],
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _tab,
-        onDestinationSelected: (index) => setState(() => _tab = index),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.event_outlined), selectedIcon: Icon(Icons.event), label: 'Fixtures'),
-          NavigationDestination(icon: Icon(Icons.leaderboard_outlined), selectedIcon: Icon(Icons.leaderboard), label: 'Standings'),
-          NavigationDestination(icon: Icon(Icons.storefront_outlined), selectedIcon: Icon(Icons.storefront), label: 'Store'),
-          NavigationDestination(icon: Icon(Icons.groups_outlined), selectedIcon: Icon(Icons.groups), label: 'Club'),
-        ],
-      ),
+      bottomNavigationBar: SlidingTabBar(items: _tabs, index: _tab, onSelected: (index) => setState(() => _tab = index)),
     );
   }
 }

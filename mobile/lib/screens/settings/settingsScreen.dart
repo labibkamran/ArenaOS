@@ -43,9 +43,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final auth = AppScope.of(context).auth;
     return Scaffold(
-      appBar: AppBar(title: const Text('Settings')),
+      appBar: AppBar(title: const Text('Server settings')),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.lg),
         children: [
@@ -60,31 +59,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
           if (_message != null) NoticeBanner(message: _message!),
           const SizedBox(height: AppSpacing.md),
           PrimaryButton(label: 'Save address', icon: Icons.save, onPressed: _save),
-          if (auth.isSignedIn) ...[
-            const SizedBox(height: AppSpacing.lg),
-            Text('Signed in as ${auth.user!.displayName} (${auth.user!.roleLabel})'),
-            const SizedBox(height: AppSpacing.sm),
-            OutlinedButton.icon(
-              icon: const Icon(Icons.logout),
-              label: const Text('Sign out'),
-              onPressed: () async {
-                final confirmed = await showDialog<bool>(
-                  context: context,
-                  builder: (context) => AlertDialog(
-                    title: const Text('Sign out?'),
-                    content: const Text('Queued offline actions stay on this device and sync after you sign in again.'),
-                    actions: [
-                      TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-                      FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Sign out')),
-                    ],
-                  ),
-                );
-                if (confirmed != true || !context.mounted) return;
-                await auth.signOut();
-                if (context.mounted) Navigator.of(context).popUntil((route) => route.isFirst);
-              },
-            ),
-          ],
         ],
       ),
     );
