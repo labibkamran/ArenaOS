@@ -1,47 +1,166 @@
-// Fixtures tab: league picker and the fixture list with loading, empty, cached and error states
+// Fixtures tab: photo hero with filters, team search, bento stats, featured live/next match and the schedule card
 import 'package:flutter/material.dart';
 
-import '../../components/fixtures/leaguePicker.dart';
+import '../../components/fixtures/featuredMatchCard.dart';
+import '../../components/fixtures/fixturesHero.dart';
 import '../../components/fixtures/matchCard.dart';
 import '../../components/shared/messageView.dart';
 import '../../components/shared/noticeBanner.dart';
+import '../../components/shared/sectionCard.dart';
+import '../../components/shared/statTile.dart';
+import '../../models/matchModel.dart';
 import '../../state/appScope.dart';
+import '../../state/league/leagueController.dart';
+import '../../theme/appTheme.dart';
 import '../match/matchScreen.dart';
 
 class FixturesScreen extends StatelessWidget {
   const FixturesScreen({super.key});
 
+  void _open(BuildContext context, MatchSummary match) =>
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => MatchScreen(matchId: match.matchId)));
+
   @override
   Widget build(BuildContext context) {
     final deps = AppScope.of(context);
     final league = deps.league;
-    return ListenableBuilder(
-      listenable: league,
-      builder: (context, _) {
-        final leagues = deps.auth.home?.leagues ?? const [];
-        return RefreshIndicator(
-          onRefresh: league.refresh,
-          child: ListView(
-            children: [
-              LeaguePicker(leagues: leagues, selectedId: league.leagueId, onChanged: league.select),
-              if (league.fromCache) const NoticeBanner(message: 'You are offline. Showing fixtures saved on this device.'),
-              if (league.errorMessage != null)
-                MessageView(icon: Icons.wifi_off, title: 'Could not load fixtures', message: league.errorMessage, actionLabel: 'Retry', onAction: league.refresh)
-              else if (league.isLoading && league.fixtures.isEmpty)
-                const Padding(padding: EdgeInsets.only(top: 48), child: MessageView.loading(title: 'Loading fixtures…'))
-              else if (league.fixtures.isEmpty)
-                const MessageView(icon: Icons.event_busy, title: 'No matches yet', message: 'Fixtures appear here once the organizer schedules them.')
-              else
-                for (final match in league.fixtures)
-                  MatchCard(
-                    match: match,
-                    onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => MatchScreen(matchId: match.matchId))),
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [AppColors.steel, Color(0xFF8394AE), AppColors.canvas],
+          stops: [0, 0.45, 1],
+        ),
+      ),
+      child: ListenableBuilder(
+        listenable: league,
+        builder: (context, _) {
+          final leagues = deps.auth.home?.leagues ?? const [];
+          final leagueName = leagues.where((item) => item.id == league.leagueId).map((item) => item.name).firstOrNull ?? 'Fixtures';
+          final featured = league.liveMatches.firstOrNull ?? league.nextMatch;
+          final visible = league.visibleFixtures;
+          return RefreshIndicator(
+            onRefresh: league.refresh,
+            child: ListView(
+              padding: const EdgeInsets.only(bottom: AppSpacing.xl),
+              children: [
+                FixturesHero(
+                  leagueName: leagueName,
+                  leagues: leagues,
+                  selectedLeagueId: league.leagueId,
+                  onLeagueChanged: league.select,
+                  filters: [
+                    HeroFilter('All', league.fixtures.length),
+                    HeroFilter('Live', league.liveMatches.length),
+                    HeroFilter('Upcoming', league.upcomingCount),
+                    HeroFilter('Results', league.playedCount),
+                  ],
+                  selectedFilter: league.filter.index,
+                  onFilterChanged: (index) => league.setFilter(FixtureFilter.values[index]),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm),
+                  child: TextField(
+                    onChanged: league.setQuery,
+                    textInputAction: TextInputAction.search,
+                    decoration: const InputDecoration(
+                      hintText: 'Search a team or venue',
+                      labelText: 'Search fixtures',
+                      prefixIcon: Icon(Icons.search),
+                    ),
                   ),
-              const SizedBox(height: 24),
-            ],
-          ),
-        );
-      },
+                ),
+                if (league.fromCache) const NoticeBanner(message: 'You are offline. Showing fixtures saved on this phone.'),
+                if (league.errorMessage != null)
+                  MessageView(icon: Icons.wifi_off, title: 'Could not load fixtures', message: league.errorMessage, actionLabel: 'Retry', onAction: league.refresh)
+                else if (league.isLoading && league.fixtures.isEmpty)
+                  const Padding(padding: EdgeInsets.only(top: 48), child: MessageView.loading(title: 'Loading fixtures…'))
+                else if (league.fixtures.isEmpty)
+                  const SectionCard(
+                    title: 'No matches yet',
+                    subtitle: 'Fixtures appear here once the organizer schedules them.',
+                    child: SizedBox(height: AppSpacing.md),
+                  )
+                else ...[
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm),
+                    child: _StatGrid(league: league),
+                  ),
+                  if (featured != null) FeaturedMatchCard(match: featured, onTap: () => _open(context, featured)),
+                  SectionCard(
+                    title: 'Schedule',
+                    subtitle: visible.isEmpty ? 'No matches match this filter.' : 'Tap a match for the live score and timeline.',
+                    child: Column(children: [
+                      for (var i = 0; i < visible.length; i++) ...[
+                        if (i > 0) const Divider(height: 1, indent: AppSpacing.md, endIndent: AppSpacing.md),
+                        MatchCard(match: visible[i], emphasize: visible[i].isLive, onTap: () => _open(context, visible[i])),
+                      ],
+                      const SizedBox(height: AppSpacing.sm),
+                    ]),
+                  ),
+                ],
+              ],
+            ),
+          );
+        },
+      ),
     );
+  }
+}
+
+class _StatGrid extends StatelessWidget {
+  const _StatGrid({required this.league});
+
+  final LeagueController league;
+
+  @override
+  Widget build(BuildContext context) {
+    final total = league.fixtures.length;
+    final next = league.nextMatch?.scheduledAt;
+    final scoredPerMatch = [
+      for (final match in league.fixtures.where((match) => !match.isUpcoming)) match.home.score + match.away.score,
+    ];
+    final tiles = [
+      StatTile(
+        label: 'Played',
+        value: '${league.playedCount}/$total',
+        icon: Icons.flag_outlined,
+        caption: 'matches completed',
+        visual: StripedProgress(fraction: total == 0 ? 0 : league.playedCount / total, color: Theme.of(context).colorScheme.primary),
+      ),
+      StatTile(
+        label: 'Live now',
+        value: '${league.liveMatches.length}',
+        icon: Icons.sensors,
+        caption: league.liveMatches.isEmpty ? 'no match in play' : 'in play right now',
+      ),
+      StatTile(
+        label: 'Upcoming',
+        value: '${league.upcomingCount}',
+        icon: Icons.schedule,
+        caption: next == null ? 'none scheduled' : 'next on ${next.day}/${next.month}',
+      ),
+      StatTile(
+        label: 'Scored',
+        value: '${league.totalScored}',
+        icon: Icons.sports_score,
+        caption: 'across played matches',
+        visual: scoredPerMatch.isEmpty ? null : MiniBars(values: scoredPerMatch, color: AppColors.danger),
+      ),
+    ];
+    return Column(children: [
+      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Expanded(child: tiles[0]),
+        const SizedBox(width: AppSpacing.sm),
+        Expanded(child: tiles[1]),
+      ]),
+      const SizedBox(height: AppSpacing.sm),
+      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Expanded(child: tiles[2]),
+        const SizedBox(width: AppSpacing.sm),
+        Expanded(child: tiles[3]),
+      ]),
+    ]);
   }
 }

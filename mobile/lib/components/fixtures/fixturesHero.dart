@@ -1,0 +1,165 @@
+// Fixtures hero: stadium photo card with league title, league switcher and translucent filter pills
+import 'package:flutter/material.dart';
+
+import '../../models/homeModel.dart';
+import '../../theme/appTheme.dart';
+
+class HeroFilter {
+  const HeroFilter(this.label, this.count);
+
+  final String label;
+  final int? count;
+}
+
+class FixturesHero extends StatelessWidget {
+  const FixturesHero({
+    super.key,
+    required this.leagueName,
+    required this.leagues,
+    required this.selectedLeagueId,
+    required this.onLeagueChanged,
+    required this.filters,
+    required this.selectedFilter,
+    required this.onFilterChanged,
+  });
+
+  final String leagueName;
+  final List<NamedRef> leagues;
+  final String? selectedLeagueId;
+  final ValueChanged<String> onLeagueChanged;
+  final List<HeroFilter> filters;
+  final int selectedFilter;
+  final ValueChanged<int> onFilterChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return Container(
+      margin: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, AppSpacing.sm),
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(AppSpacing.radius + 4), boxShadow: AppShadows.card),
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: Image.asset(
+              'assets/images/login_bg.webp',
+              fit: BoxFit.cover,
+              alignment: const Alignment(0, -0.35),
+              excludeFromSemantics: true,
+              errorBuilder: (context, error, stackTrace) => const ColoredBox(color: AppColors.steel),
+            ),
+          ),
+          const Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0x330F172A), Color(0x660F172A), Color(0xD90F172A)],
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Align(alignment: Alignment.topRight, child: _LeagueSwitcher(leagues: leagues, selectedId: selectedLeagueId, onChanged: onLeagueChanged)),
+                const SizedBox(height: 56),
+                Text(leagueName, style: textTheme.headlineSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 2),
+                Text('Fixtures, live scores and results', style: textTheme.bodyMedium?.copyWith(color: AppColors.onGlassMuted)),
+                const SizedBox(height: AppSpacing.md),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      for (var i = 0; i < filters.length; i++)
+                        Padding(
+                          padding: const EdgeInsets.only(right: AppSpacing.sm),
+                          child: _FilterPill(filter: filters[i], selected: i == selectedFilter, onTap: () => onFilterChanged(i)),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FilterPill extends StatelessWidget {
+  const _FilterPill({required this.filter, required this.selected, required this.onTap});
+
+  final HeroFilter filter;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = filter.count == null ? filter.label : '${filter.label} ${filter.count}';
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: '${filter.label}${filter.count == null ? '' : ', ${filter.count} matches'}',
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          constraints: const BoxConstraints(minHeight: 40),
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: selected ? Colors.white : Colors.white.withValues(alpha: 0.16),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: Colors.white.withValues(alpha: selected ? 1 : 0.35)),
+          ),
+          child: Text(label, style: TextStyle(color: selected ? AppColors.ink : Colors.white, fontWeight: FontWeight.w700, fontSize: 14)),
+        ),
+      ),
+    );
+  }
+}
+
+class _LeagueSwitcher extends StatelessWidget {
+  const _LeagueSwitcher({required this.leagues, required this.selectedId, required this.onChanged});
+
+  final List<NamedRef> leagues;
+  final String? selectedId;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    if (leagues.length < 2) return const SizedBox(height: 40);
+    return PopupMenuButton<String>(
+      tooltip: 'Switch league',
+      initialValue: selectedId,
+      onSelected: onChanged,
+      itemBuilder: (context) => [
+        for (final league in leagues) PopupMenuItem(value: league.id, child: Text('${league.name} · ${league.detail}')),
+      ],
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 40),
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.16),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.35)),
+        ),
+        child: const Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.swap_horiz, color: Colors.white, size: 18),
+            SizedBox(width: 6),
+            Text('League', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+          ],
+        ),
+      ),
+    );
+  }
+}

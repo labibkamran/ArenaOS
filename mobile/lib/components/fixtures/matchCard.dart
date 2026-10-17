@@ -23,44 +23,63 @@ StatusLabel matchStatusLabel(String status) => switch (status) {
     };
 
 class MatchCard extends StatelessWidget {
-  const MatchCard({super.key, required this.match, required this.onTap});
+  const MatchCard({super.key, required this.match, required this.onTap, this.emphasize = false});
 
   final MatchSummary match;
   final VoidCallback onTap;
+  final bool emphasize;
+
+  static const _months = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final showScore = !match.isUpcoming;
-    return Card(
+    final showScore = !match.isUpcoming && match.status != 'postponed' && match.status != 'cancelled';
+    final time = match.scheduledAt;
+    final kickoff = time == null ? 'TBC' : '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
+    return Semantics(
+      button: true,
+      label: '${match.home.name} versus ${match.away.name}, ${formatKickoff(time)}${showScore ? ', ${match.home.score} to ${match.away.score}' : ''}',
       child: InkWell(
-        borderRadius: BorderRadius.circular(AppSpacing.radius),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: 12),
+          child: Row(
             children: [
-              Row(
-                children: [
-                  matchStatusLabel(match.status),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: Text(formatKickoff(match.scheduledAt), style: theme.textTheme.bodySmall, textAlign: TextAlign.end),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              _teamLine(theme, match.home, showScore),
-              _teamLine(theme, match.away, showScore),
-              if (match.venue != null) ...[
-                const SizedBox(height: AppSpacing.xs),
-                Row(children: [
-                  const Icon(Icons.place_outlined, size: 16),
-                  const SizedBox(width: 4),
-                  Expanded(child: Text(match.venue!, style: theme.textTheme.bodySmall)),
+              Container(
+                width: 52,
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                decoration: BoxDecoration(color: AppColors.cardMuted, borderRadius: BorderRadius.circular(AppSpacing.radiusSm)),
+                child: Column(children: [
+                  Text(time == null ? '–' : '${time.day}', style: theme.textTheme.titleLarge?.copyWith(height: 1.1)),
+                  Text(time == null ? 'TBC' : _months[time.month - 1], style: theme.textTheme.labelSmall?.copyWith(color: AppColors.muted, fontWeight: FontWeight.w700)),
                 ]),
-              ],
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _teamLine(theme, match.home, showScore),
+                    const SizedBox(height: 4),
+                    _teamLine(theme, match.away, showScore),
+                    const SizedBox(height: 6),
+                    Row(children: [
+                      matchStatusLabel(match.status),
+                      const SizedBox(width: AppSpacing.sm),
+                      Expanded(
+                        child: Text(
+                          '$kickoff${match.venue == null ? '' : ' · ${match.venue}'}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      ),
+                    ]),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right, color: AppColors.muted),
             ],
           ),
         ),
@@ -68,13 +87,20 @@ class MatchCard extends StatelessWidget {
     );
   }
 
-  Widget _teamLine(ThemeData theme, TeamScore team, bool showScore) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 2),
-        child: Row(
-          children: [
-            Expanded(child: Text(team.name, style: theme.textTheme.titleMedium, overflow: TextOverflow.ellipsis)),
-            if (showScore) Text('${team.score}', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
-          ],
-        ),
+  Widget _teamLine(ThemeData theme, TeamScore team, bool showScore) => Row(
+        children: [
+          Expanded(
+            child: Text(
+              team.name,
+              overflow: TextOverflow.ellipsis,
+              style: emphasize ? theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700) : theme.textTheme.titleMedium,
+            ),
+          ),
+          if (showScore)
+            Text(
+              '${team.score}',
+              style: (emphasize ? theme.textTheme.headlineSmall : theme.textTheme.titleLarge)?.copyWith(fontWeight: FontWeight.w800),
+            ),
+        ],
       );
 }
