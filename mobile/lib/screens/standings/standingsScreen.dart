@@ -60,7 +60,7 @@ class StandingsScreen extends StatelessWidget {
                     title: 'League table',
                     subtitle: 'Points first, then the tie-breakers below.',
                     leading: const Icon(Icons.leaderboard_outlined),
-                    child: StandingsTable(standings: standings),
+                    child: StandingsTable(standings: standings, highlightTeamId: deps.auth.user?.clubId),
                   ),
                   const SectionCard(
                     title: 'How ties are broken',

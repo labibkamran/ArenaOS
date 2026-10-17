@@ -14,9 +14,10 @@ StatusLabel qualificationLabel(String status) => switch (status) {
 String diffText(num value) => value is int ? (value > 0 ? '+$value' : '$value') : (value > 0 ? '+${value.toStringAsFixed(3)}' : value.toStringAsFixed(3));
 
 class StandingsTable extends StatelessWidget {
-  const StandingsTable({super.key, required this.standings});
+  const StandingsTable({super.key, required this.standings, this.highlightTeamId});
 
   final Standings standings;
+  final String? highlightTeamId;
 
   @override
   Widget build(BuildContext context) {
@@ -34,7 +35,7 @@ class StandingsTable extends StatelessWidget {
           ]),
         ),
         for (final row in standings.rows) ...[
-          _StandingRowTile(row: row, name: standings.nameOf(row.teamId)),
+          _StandingRowTile(row: row, name: standings.nameOf(row.teamId), isYou: row.teamId == highlightTeamId),
           if (row.rank == standings.qualificationSpots && row.rank < standings.rows.length) const _PlayoffLine(),
         ],
         const SizedBox(height: AppSpacing.sm),
@@ -44,10 +45,11 @@ class StandingsTable extends StatelessWidget {
 }
 
 class _StandingRowTile extends StatelessWidget {
-  const _StandingRowTile({required this.row, required this.name});
+  const _StandingRowTile({required this.row, required this.name, required this.isYou});
 
   final StandingRow row;
   final String name;
+  final bool isYou;
 
   @override
   Widget build(BuildContext context) {
@@ -58,8 +60,16 @@ class _StandingRowTile extends StatelessWidget {
       container: true,
       label: 'Rank ${row.rank}, $name, ${row.points} points, played ${row.played}, won ${row.won}, drawn ${row.drawn}, lost ${row.lost}, difference ${diffText(row.diff)}, ${row.status.replaceAll('_', ' ')}',
       excludeSemantics: true,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: 10),
+      child: Container(
+        margin: isYou ? const EdgeInsets.symmetric(horizontal: AppSpacing.sm) : EdgeInsets.zero,
+        padding: EdgeInsets.symmetric(horizontal: isYou ? AppSpacing.sm : AppSpacing.md, vertical: 10),
+        decoration: isYou
+            ? BoxDecoration(
+                color: brand.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+                border: Border.all(color: brand.withValues(alpha: 0.5)),
+              )
+            : null,
         child: Row(
           children: [
             SizedBox(
@@ -83,7 +93,17 @@ class _StandingRowTile extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: textTheme.titleSmall?.copyWith(color: AppColors.ink)),
+                  Row(children: [
+                    Flexible(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: textTheme.titleSmall?.copyWith(color: AppColors.ink))),
+                    if (isYou) ...[
+                      const SizedBox(width: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                        decoration: BoxDecoration(color: AppColors.night, borderRadius: BorderRadius.circular(8)),
+                        child: const Text('You', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
+                      ),
+                    ],
+                  ]),
                   const SizedBox(height: 4),
                   Wrap(spacing: 6, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
                     Text('W${row.won} · D${row.drawn} · L${row.lost}', style: textTheme.bodySmall?.copyWith(color: AppColors.inkSoft, fontSize: 13)),

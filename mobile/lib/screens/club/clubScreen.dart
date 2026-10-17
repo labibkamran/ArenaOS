@@ -146,6 +146,81 @@ class _ClubProfileViewState extends State<ClubProfileView> {
             child: ListView(
               padding: const EdgeInsets.only(bottom: AppSpacing.xl),
               children: [
+                if (_canManage) ...[
+                ScreenHeader(
+                  title: club.name,
+                  subtitle: '${club.roster.length} players · $onLoan on loan · ${club.venueName}',
+                  trailing: const Icon(Icons.shield, color: AppColors.night, size: 32),
+                ),
+                if (controller.fromCache)
+                  const NoticeBanner(
+                    message: 'You are offline. Showing the club profile saved on this phone.',
+                  ),
+                SectionCard(
+                  title: _canManage ? 'Manage roster · ${club.roster.length} players' : 'Active roster (${club.roster.length})',
+                  subtitle: _canManage
+                      ? 'Tap Manage on a player to transfer, loan or release them.'
+                      : 'Players registered for this season.',
+                  leading: const Icon(Icons.groups_outlined),
+                  child: RosterList(
+                    members: club.roster,
+                    canManage: _canManage,
+                    onManage: (member) => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => RosterActionScreen(
+                          controller: controller,
+                          member: member,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                StatGrid(
+                  tiles: [
+                    StatTile(
+                      label: 'Players',
+                      value: '${club.roster.length}',
+                      icon: Icons.groups_outlined,
+                      caption: 'on the active roster',
+                      visual: StripedProgress(
+                        fraction: (club.roster.length / 25).clamp(0, 1),
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                    ),
+                    StatTile(
+                      label: 'Staff',
+                      value: '${club.staff.length}',
+                      icon: Icons.badge_outlined,
+                      caption: club.staff.isEmpty
+                          ? 'none listed'
+                          : club.staff.map((member) => member.role).join(', '),
+                      visual: const SizedBox.shrink(),
+                    ),
+                    StatTile(
+                      label: 'Last season',
+                      value: lastSeason == null ? '–' : '${lastSeason.won}W',
+                      icon: Icons.history,
+                      caption: lastSeason == null
+                          ? 'no history yet'
+                          : '${lastSeason.season}: D${lastSeason.drawn} L${lastSeason.lost}',
+                      visual: StripedProgress(
+                        fraction: lastSeason == null || lastSeason.played == 0
+                            ? 0
+                            : lastSeason.won / lastSeason.played,
+                        color: AppColors.success,
+                      ),
+                    ),
+                    StatTile(
+                      label: 'On loan',
+                      value: '$onLoan',
+                      icon: Icons.swap_horiz,
+                      caption: 'players borrowed in',
+                      visual: const SizedBox.shrink(),
+                    ),
+                  ],
+                ),
+                ClubInfoCard(club: club),
+                ] else ...[
                 ProfileHeader(
                 name: club.name,
                 subtitle: 'Club profile',
@@ -201,9 +276,9 @@ class _ClubProfileViewState extends State<ClubProfileView> {
                 ),
                 ClubInfoCard(club: club),
                 SectionCard(
-                  title: 'Active roster (${club.roster.length})',
+                  title: _canManage ? 'Manage roster · ${club.roster.length} players' : 'Active roster (${club.roster.length})',
                   subtitle: _canManage
-                      ? 'Tap the swap icon to transfer, loan or release a player.'
+                      ? 'Tap Manage on a player to transfer, loan or release them.'
                       : 'Players registered for this season.',
                   leading: const Icon(Icons.groups_outlined),
                   child: RosterList(
@@ -219,6 +294,7 @@ class _ClubProfileViewState extends State<ClubProfileView> {
                     ),
                   ),
                 ),
+                ],
               ],
             ),
           );
