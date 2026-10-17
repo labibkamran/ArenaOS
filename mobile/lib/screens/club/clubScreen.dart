@@ -1,6 +1,12 @@
 // Club profile screen and the Club tab (own club for managers/players, club directory for others)
 import 'package:flutter/material.dart';
 
+import '../../components/shared/statTile.dart';
+
+import '../../components/shared/sectionCard.dart';
+
+import '../../components/layout/auroraCanvas.dart';
+
 import '../../components/club/clubInfoCard.dart';
 import '../../components/club/rosterList.dart';
 import '../../components/layout/appTopBar.dart';
@@ -20,22 +26,35 @@ class ClubTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final clubId = user.clubId;
-    if (clubId != null) return ClubProfileView(key: ValueKey(clubId), clubId: clubId);
+    if (clubId != null) {
+      return ClubProfileView(key: ValueKey(clubId), clubId: clubId);
+    }
     final clubs = AppScope.of(context).auth.home?.clubs ?? const [];
-    if (clubs.isEmpty) return const MessageView(icon: Icons.groups_outlined, title: 'No clubs yet');
-    return ListView(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-      children: [
-        for (final club in clubs)
-          Card(
-            child: ListTile(
-              leading: const Icon(Icons.shield_outlined),
-              title: Text(club.name),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ClubScreen(clubId: club.id))),
+    if (clubs.isEmpty) {
+      return const MessageView(
+        icon: Icons.groups_outlined,
+        title: 'No clubs yet',
+      );
+    }
+    return AuroraCanvas(
+      child: ListView(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+        children: [
+          for (final club in clubs)
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.shield_outlined),
+                title: Text(club.name),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => ClubScreen(clubId: club.id),
+                  ),
+                ),
+              ),
             ),
-          ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -47,7 +66,10 @@ class ClubScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(appBar: const AppTopBar(title: 'Club profile'), body: ClubProfileView(clubId: clubId));
+    return Scaffold(
+      appBar: const AppTopBar(title: 'Club profile'),
+      body: ClubProfileView(clubId: clubId),
+    );
   }
 }
 
@@ -65,13 +87,15 @@ class _ClubProfileViewState extends State<ClubProfileView> {
 
   bool get _canManage {
     final user = AppScope.of(context).auth.user!;
-    return user.role == 'super_admin' || (user.role == 'club_manager' && user.clubId == widget.clubId);
+    return user.role == 'super_admin' ||
+        (user.role == 'club_manager' && user.clubId == widget.clubId);
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _controller ??= AppScope.of(context).clubController(widget.clubId)..load(withRosterOptions: _canManage);
+    _controller ??= AppScope.of(context).clubController(widget.clubId)
+      ..load(withRosterOptions: _canManage);
   }
 
   @override
@@ -83,48 +107,233 @@ class _ClubProfileViewState extends State<ClubProfileView> {
   @override
   Widget build(BuildContext context) {
     final controller = _controller!;
-    return ListenableBuilder(
-      listenable: controller,
-      builder: (context, _) {
-        final club = controller.profile;
-        if (club == null) {
-          return controller.isLoading
-              ? const MessageView.loading(title: 'Loading club…')
-              : MessageView(
-                  icon: Icons.wifi_off,
-                  title: 'Club unavailable',
-                  message: controller.errorMessage,
-                  actionLabel: 'Retry',
-                  onAction: () => controller.load(withRosterOptions: _canManage),
-                );
-        }
-        return RefreshIndicator(
-          onRefresh: () => controller.load(withRosterOptions: _canManage),
-          child: ListView(
-            padding: const EdgeInsets.only(bottom: AppSpacing.lg),
-            children: [
-              if (controller.fromCache) const NoticeBanner(message: 'You are offline. Showing the club profile saved on this device.'),
-              ClubInfoCard(club: club),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, 0),
-                child: Text('Active roster (${club.roster.length})', style: Theme.of(context).textTheme.titleMedium),
-              ),
-              if (_canManage)
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: AppSpacing.md),
-                  child: Text('Tap the swap icon next to a player to transfer, loan or release them.'),
+    return AuroraCanvas(
+      child: ListenableBuilder(
+        listenable: controller,
+        builder: (context, _) {
+          final club = controller.profile;
+          if (club == null) {
+            return controller.isLoading
+                ? const MessageView.loading(title: 'Loading club…')
+                : MessageView(
+                    icon: Icons.wifi_off,
+                    title: 'Club unavailable',
+                    message: controller.errorMessage,
+                    actionLabel: 'Retry',
+                    onAction: () =>
+                        controller.load(withRosterOptions: _canManage),
+                  );
+          }
+          final onLoan = club.roster.where((member) => member.isOnLoan).length;
+          final lastSeason = club.history.isEmpty ? null : club.history.last;
+          return RefreshIndicator(
+            onRefresh: () => controller.load(withRosterOptions: _canManage),
+            child: ListView(
+              padding: const EdgeInsets.only(bottom: AppSpacing.xl),
+              children: [
+                _ClubHero(name: club.name, venue: club.venueName),
+                if (controller.fromCache)
+                  const NoticeBanner(
+                    message: 'You are offline. Showing the club profile saved on this phone.',
+                  ),
+                StatGrid(
+                  tiles: [
+                    StatTile(
+                      label: 'Players',
+                      value: '${club.roster.length}',
+                      icon: Icons.groups_outlined,
+                      caption: 'on the active roster',
+                      visual: StripedProgress(
+                        fraction: (club.roster.length / 25).clamp(0, 1),
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                    ),
+                    StatTile(
+                      label: 'Staff',
+                      value: '${club.staff.length}',
+                      icon: Icons.badge_outlined,
+                      caption: club.staff.isEmpty
+                          ? 'none listed'
+                          : club.staff.map((member) => member.role).join(', '),
+                      visual: const SizedBox.shrink(),
+                    ),
+                    StatTile(
+                      label: 'Last season',
+                      value: lastSeason == null ? '–' : '${lastSeason.won}W',
+                      icon: Icons.history,
+                      caption: lastSeason == null
+                          ? 'no history yet'
+                          : '${lastSeason.season}: D${lastSeason.drawn} L${lastSeason.lost}',
+                      visual: StripedProgress(
+                        fraction: lastSeason == null || lastSeason.played == 0
+                            ? 0
+                            : lastSeason.won / lastSeason.played,
+                        color: AppColors.success,
+                      ),
+                    ),
+                    StatTile(
+                      label: 'On loan',
+                      value: '$onLoan',
+                      icon: Icons.swap_horiz,
+                      caption: 'players borrowed in',
+                      visual: const SizedBox.shrink(),
+                    ),
+                  ],
                 ),
-              RosterList(
-                members: club.roster,
-                canManage: _canManage,
-                onManage: (member) => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => RosterActionScreen(controller: controller, member: member)),
+                ClubInfoCard(club: club),
+                SectionCard(
+                  title: 'Active roster (${club.roster.length})',
+                  subtitle: _canManage
+                      ? 'Tap the swap icon to transfer, loan or release a player.'
+                      : 'Players registered for this season.',
+                  leading: const Icon(Icons.groups_outlined),
+                  child: RosterList(
+                    members: club.roster,
+                    canManage: _canManage,
+                    onManage: (member) => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => RosterActionScreen(
+                          controller: controller,
+                          member: member,
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _ClubHero extends StatelessWidget {
+  const _ClubHero({required this.name, required this.venue});
+
+  final String name;
+  final String venue;
+
+  @override
+  Widget build(BuildContext context) {
+    final brand = Theme.of(context).colorScheme.primary;
+    final initials = name
+        .split(RegExp(r'\s+'))
+        .where((part) => part.isNotEmpty)
+        .take(2)
+        .map((part) => part[0])
+        .join()
+        .toUpperCase();
+    return Container(
+      margin: const EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        AppSpacing.md,
+        AppSpacing.md,
+        AppSpacing.sm,
+      ),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(AppSpacing.radius + 4),
+        boxShadow: AppShadows.card,
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: Image.asset(
+              'assets/images/match_bg.webp',
+              fit: BoxFit.cover,
+              excludeFromSemantics: true,
+              errorBuilder: (context, error, stackTrace) =>
+                  const ColoredBox(color: AppColors.steel),
+            ),
           ),
-        );
-      },
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    AppColors.night.withValues(alpha: 0.85),
+                    Color.lerp(
+                      AppColors.steel,
+                      brand,
+                      0.55,
+                    )!.withValues(alpha: 0.8),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: Row(
+              children: [
+                Container(
+                  width: 64,
+                  height: 64,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.white,
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.4),
+                      width: 4,
+                    ),
+                  ),
+                  child: Text(
+                    initials,
+                    style: const TextStyle(
+                      color: AppColors.night,
+                      fontSize: 22,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Semantics(
+                        header: true,
+                        child: Text(
+                          name,
+                          style: Theme.of(context).textTheme.headlineSmall
+                              ?.copyWith(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w800,
+                              ),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.stadium_outlined,
+                            size: 16,
+                            color: AppColors.onGlassMuted,
+                          ),
+                          const SizedBox(width: 4),
+                          Flexible(
+                            child: Text(
+                              venue,
+                              style: const TextStyle(
+                                color: AppColors.onGlassMuted,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
