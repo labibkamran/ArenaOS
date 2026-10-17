@@ -93,6 +93,16 @@ CREATE TABLE IF NOT EXISTS match_events (
   UNIQUE (match_id, sequence)
 );
 
+CREATE TABLE IF NOT EXISTS orders (
+  order_id TEXT PRIMARY KEY,
+  customer_id TEXT NOT NULL,
+  status TEXT NOT NULL,
+  total_minor INTEGER NOT NULL,
+  request_key TEXT NOT NULL,
+  response JSONB NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 CREATE TABLE IF NOT EXISTS app_state (
   key TEXT PRIMARY KEY,
   value JSONB NOT NULL
@@ -100,6 +110,7 @@ CREATE TABLE IF NOT EXISTS app_state (
 `;
 
 export const resetTables = [
+  "orders",
   "match_events",
   "matches",
   "app_state",

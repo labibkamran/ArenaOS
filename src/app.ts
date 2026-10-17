@@ -5,6 +5,7 @@ import { apiRoutes } from "./routes/apiRoutes";
 import { leagueRoutes } from "./routes/leagueRoutes";
 import { rbacRoutes } from "./routes/rbacRoutes";
 import { scoringRoutes } from "./routes/scoringRoutes";
+import { storeRoutes } from "./routes/storeRoutes";
 import { systemRoutes } from "./routes/systemRoutes";
 
 export const app = express();
@@ -15,6 +16,7 @@ app.use(systemRoutes);
 app.use(scoringRoutes);
 app.use(leagueRoutes);
 app.use(rbacRoutes);
+app.use(storeRoutes);
 app.use("/api/v1", apiRoutes);
 app.use(notFoundHandler);
 app.use(errorHandler);
