@@ -112,7 +112,7 @@ export async function checkout(request: CheckoutRequest): Promise<CheckoutResult
       receipt: {
         payload: receiptPayload,
         signature: signRecord(request.order_id, receiptPayload),
-        pdf_base64: (await renderReceiptPdf(receiptPayload)).toString("base64"),
+        pdf_base64: (await renderReceiptPdf(receiptPayload, signRecord(request.order_id, receiptPayload))).toString("base64"),
       },
     };
     await pool.query(

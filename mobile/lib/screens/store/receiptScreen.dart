@@ -5,7 +5,6 @@ import '../../components/layout/glassSheet.dart';
 
 import '../../components/layout/appTopBar.dart';
 import '../../components/shared/appToast.dart';
-import '../../components/shared/noticeBanner.dart';
 import '../../components/shared/primaryButton.dart';
 import '../../components/store/receiptDetails.dart';
 import '../../models/productModel.dart';
@@ -22,7 +21,6 @@ class ReceiptScreen extends StatefulWidget {
 }
 
 class _ReceiptScreenState extends State<ReceiptScreen> {
-  String? _savedPath;
   bool _saving = false;
 
   Future<void> _save() async {
@@ -30,7 +28,6 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
     try {
       final path = await AppScope.of(context).store.saveReceipt(widget.receipt);
       if (!mounted) return;
-      setState(() => _savedPath = path);
       showAppToast(
         context,
         icon: Icons.picture_as_pdf,
@@ -101,13 +98,6 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
                 onPressed: _save,
               ),
             ),
-            if (_savedPath != null)
-              NoticeBanner(
-                message: _savedPath!.contains('/Download/')
-                    ? 'Saved to Internal storage › Download › NaSCon › ${_savedPath!.split('/').last}. Open it from the Files app.'
-                    : 'Saved to app storage (Android/data › files) as ${_savedPath!.split('/').last}.',
-                kind: NoticeKind.success,
-              ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
               child: OutlinedButton(
