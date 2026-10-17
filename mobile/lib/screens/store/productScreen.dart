@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../components/layout/glassSheet.dart';
 
 import '../../components/layout/appTopBar.dart';
+import '../../components/shared/appToast.dart';
 import '../../components/shared/messageView.dart';
 import '../../components/shared/primaryButton.dart';
 import '../../components/store/variantPicker.dart';
@@ -38,7 +39,24 @@ class _ProductScreenState extends State<ProductScreen> {
   Widget build(BuildContext context) {
     final store = AppScope.of(context).store;
     return Scaffold(
-      appBar: const AppTopBar(title: 'Product'),
+      appBar: AppTopBar(
+        title: 'Product',
+        actions: [
+          ListenableBuilder(
+            listenable: store,
+            builder: (context, _) => IconButton(
+              tooltip: store.cartCount == 0 ? 'Cart is empty' : 'Cart, ${store.cartCount} items',
+              icon: Badge(
+                isLabelVisible: store.cartCount > 0,
+                label: Text('${store.cartCount}'),
+                backgroundColor: AppColors.danger,
+                child: const Icon(Icons.shopping_cart_outlined),
+              ),
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CartScreen())),
+            ),
+          ),
+        ],
+      ),
       body: GlassSheet(
         child: ListenableBuilder(
           listenable: store,
@@ -137,14 +155,14 @@ class _ProductScreenState extends State<ProductScreen> {
                     icon: Icons.add_shopping_cart,
                     onPressed: () {
                       store.addToCart(product, selected, _quantity);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text('Added ${product.name} (${selected.label}) to your cart.'),
-                          action: SnackBarAction(
-                            label: 'View cart',
-                            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CartScreen())),
-                          ),
-                        ),
+                      showAppToast(
+                        context,
+                        icon: Icons.add_shopping_cart,
+                        iconColor: const Color(0xFF4ADE80),
+                        title: 'Added to cart',
+                        message: '${product.name} · ${selected.label} × $_quantity',
+                        actionLabel: 'View cart',
+                        onAction: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CartScreen())),
                       );
                     },
                   ),

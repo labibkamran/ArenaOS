@@ -40,15 +40,6 @@ class _StoreScreenState extends State<StoreScreen> {
     return ListenableBuilder(
       listenable: store,
       builder: (context, _) => Scaffold(
-        floatingActionButton: store.cart.isEmpty
-            ? null
-            : FloatingActionButton.extended(
-                onPressed: () => Navigator.of(
-                  context,
-                ).push(MaterialPageRoute(builder: (_) => const CartScreen())),
-                icon: const Icon(Icons.shopping_cart),
-                label: Text('Cart (${store.cartCount})'),
-              ),
         backgroundColor: Colors.transparent,
         body: AuroraCanvas(
           child: RefreshIndicator(
@@ -59,11 +50,24 @@ class _StoreScreenState extends State<StoreScreen> {
                 ScreenHeader(
                   title: '${AppScope.of(context).auth.home?.tenant?.name ?? 'Club'} store',
                   subtitle: 'Official kit, accessories and digital items',
-                  trailing: IconButton.filledTonal(
-                    tooltip: 'My orders',
-                    icon: const Icon(Icons.receipt_long),
-                    onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const OrdersScreen())),
-                  ),
+                  trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                    IconButton.filledTonal(
+                      tooltip: 'My orders',
+                      icon: const Icon(Icons.receipt_long),
+                      onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const OrdersScreen())),
+                    ),
+                    const SizedBox(width: 4),
+                    IconButton.filled(
+                      tooltip: store.cartCount == 0 ? 'Cart is empty' : 'Cart, ${store.cartCount} items',
+                      icon: Badge(
+                        isLabelVisible: store.cartCount > 0,
+                        label: Text('${store.cartCount}'),
+                        backgroundColor: AppColors.danger,
+                        child: const Icon(Icons.shopping_cart_outlined),
+                      ),
+                      onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CartScreen())),
+                    ),
+                  ]),
                   bottom: ChoiceChips(labels: StoreController.categories, selected: store.categoryIndex, onSelected: store.setCategory),
                 ),
                 if (store.fromCache)
