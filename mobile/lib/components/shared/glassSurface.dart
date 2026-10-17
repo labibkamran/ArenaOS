@@ -24,12 +24,20 @@ class GlassSurface extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isLight = tone == GlassTone.light;
-    final tint = isLight ? Colors.white.withValues(alpha: 0.82) : AppColors.steel.withValues(alpha: 0.88);
+    final tint = isLight
+        ? Colors.white.withValues(alpha: 0.82)
+        : AppColors.night.withValues(alpha: 0.40);
     final shape = BorderRadius.circular(radius);
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: shape,
-        boxShadow: const [BoxShadow(color: Color(0x33111827), blurRadius: 40, offset: Offset(0, 18))],
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x33111827),
+            blurRadius: 40,
+            offset: Offset(0, 18),
+          ),
+        ],
       ),
       child: ClipRRect(
         borderRadius: shape,
@@ -48,12 +56,17 @@ class GlassSurface extends StatelessWidget {
                         end: Alignment.bottomRight,
                         stops: const [0, 0.35, 1],
                         colors: [
-                          Colors.white.withValues(alpha: isLight ? 0.55 : 0.18),
-                          Colors.white.withValues(alpha: 0),
-                          Colors.white.withValues(alpha: isLight ? 0.12 : 0.05),
+                          Colors.white.withValues(alpha: isLight ? 0.55 : 0.22),
+                          Colors.white.withValues(alpha: isLight ? 0 : 0.04),
+                          Colors.white.withValues(alpha: isLight ? 0.12 : 0.08),
                         ],
                       ),
-                      border: Border.all(color: Colors.white.withValues(alpha: isLight ? 0.9 : 0.28), width: 1.2),
+                      border: Border.all(
+                        color: Colors.white.withValues(
+                          alpha: isLight ? 0.9 : 0.34,
+                        ),
+                        width: 1.2,
+                      ),
                     ),
                   ),
                 ),

@@ -98,6 +98,7 @@ class LoginScreen extends StatelessWidget {
                         child: ListenableBuilder(
                           listenable: auth,
                           builder: (context, _) => GlassSurface(
+                            tone: GlassTone.dark,
                             child: LoginForm(
                               isBusy: auth.isBusy,
                               serverUrl: auth.serverUrl,

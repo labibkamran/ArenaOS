@@ -52,7 +52,9 @@ class _LoginFormState extends State<LoginForm> {
       _emailError = emailError;
       _passwordError = passwordError;
     });
-    if (emailError == null && passwordError == null) widget.onSubmit(_email.text, _password.text);
+    if (emailError == null && passwordError == null) {
+      widget.onSubmit(_email.text, _password.text);
+    }
   }
 
   void _edited() {
@@ -67,6 +69,13 @@ class _LoginFormState extends State<LoginForm> {
 
   @override
   Widget build(BuildContext context) {
+    return Theme(
+      data: darkGlassTheme(Theme.of(context)),
+      child: Builder(builder: _buildForm),
+    );
+  }
+
+  Widget _buildForm(BuildContext context) {
     final theme = Theme.of(context);
     return AutofillGroup(
       child: Column(
@@ -74,7 +83,12 @@ class _LoginFormState extends State<LoginForm> {
         children: [
           Text('Sign in', style: theme.textTheme.headlineSmall),
           const SizedBox(height: AppSpacing.xs),
-          Text('Use the email your league or club gave you.', style: theme.textTheme.bodyMedium),
+          Text(
+            'Use the email your league or club gave you.',
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: AppColors.onGlassMuted,
+            ),
+          ),
           const SizedBox(height: AppSpacing.lg),
           TextField(
             controller: _email,
@@ -107,25 +121,49 @@ class _LoginFormState extends State<LoginForm> {
               errorText: _passwordError,
               suffixIcon: IconButton(
                 tooltip: _hidePassword ? 'Show password' : 'Hide password',
-                icon: Icon(_hidePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                icon: Icon(
+                  _hidePassword
+                      ? Icons.visibility_outlined
+                      : Icons.visibility_off_outlined,
+                ),
                 onPressed: () => setState(() => _hidePassword = !_hidePassword),
               ),
             ),
           ),
           if (widget.errorMessage != null) ...[
             const SizedBox(height: AppSpacing.sm),
-            NoticeBanner(message: widget.errorMessage!, kind: NoticeKind.error, margin: EdgeInsets.zero),
+            NoticeBanner(
+              message: widget.errorMessage!,
+              kind: NoticeKind.error,
+              margin: EdgeInsets.zero,
+            ),
           ],
           const SizedBox(height: AppSpacing.lg),
-          PrimaryButton(label: widget.isBusy ? 'Signing in…' : 'Sign in', isBusy: widget.isBusy, onPressed: _submit),
+          PrimaryButton(
+            label: widget.isBusy ? 'Signing in…' : 'Sign in',
+            isBusy: widget.isBusy,
+            onPressed: _submit,
+          ),
           const SizedBox(height: AppSpacing.md),
-          Row(children: [
-            const Icon(Icons.dns_outlined, size: 18, color: AppColors.ink),
-            const SizedBox(width: AppSpacing.sm),
-            Expanded(
-              child: Text('Server ${widget.serverUrl}', style: theme.textTheme.bodyMedium, overflow: TextOverflow.ellipsis),
-            ),
-          ]),
+          Row(
+            children: [
+              const Icon(
+                Icons.dns_outlined,
+                size: 18,
+                color: AppColors.onGlassMuted,
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Text(
+                  'Server ${widget.serverUrl}',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: AppColors.onGlassMuted,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
         ],
       ),
     );
