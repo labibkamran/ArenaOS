@@ -16,11 +16,13 @@ class LoginScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final auth = AppScope.of(context).auth;
     final reduceMotion = MediaQuery.of(context).disableAnimations;
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
     final display = Theme.of(context).textTheme.displaySmall;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
         backgroundColor: AppColors.steel,
+        resizeToAvoidBottomInset: false,
         body: PhotoBackdrop(
           asset: 'assets/images/login_bg.webp',
           child: SafeArea(
@@ -30,12 +32,12 @@ class LoginScreen extends StatelessWidget {
                   AppSpacing.md,
                   AppSpacing.sm,
                   AppSpacing.md,
-                  AppSpacing.lg,
+                  AppSpacing.lg + keyboard,
                 ),
                 child: ConstrainedBox(
                   constraints: BoxConstraints(
                     minHeight:
-                        constraints.maxHeight - AppSpacing.sm - AppSpacing.lg,
+                        (constraints.maxHeight - AppSpacing.sm - AppSpacing.lg - keyboard).clamp(0, double.infinity),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
