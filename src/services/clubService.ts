@@ -12,6 +12,8 @@ export async function getClubProfile(principal: Principal, clubId: string): Prom
   const club = await pool.query("SELECT club_id, tenant_id, name, profile FROM clubs WHERE club_id = $1", [clubId]);
   const today = new Date().toISOString().slice(0, 10);
   const players = await pool.query("SELECT data FROM roster_players");
+  const versions = await pool.query("SELECT player_id, count(*)::int AS version FROM roster_audit GROUP BY player_id");
+  const versionOf = new Map(versions.rows.map((row) => [row.player_id as string, row.version as number]));
   const roster = players.rows
     .map((row) => asOfDate(row.data as RosterPlayer, today))
     .filter((player) => player.squad_id === clubId)
@@ -24,6 +26,7 @@ export async function getClubProfile(principal: Principal, clubId: string): Prom
       parent_squad_id,
       loan_end_date,
       league_id,
+      version: versionOf.get(player_id) ?? 0,
     }))
     .sort((a, b) => a.name.localeCompare(b.name));
   const { profile, ...info } = club.rows[0];

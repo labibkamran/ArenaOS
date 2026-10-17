@@ -1,0 +1,45 @@
+// Catalogue and checkout requests plus saving the server-generated PDF receipt to device storage
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+
+import '../../models/productModel.dart';
+import '../api/apiClient.dart';
+
+class StoreService {
+  StoreService(this._api);
+
+  final ApiClient _api;
+
+  Future<Loaded<List<Product>>> fetchProducts() async {
+    final result = await _api.getWithCache('/api/v1/products');
+    final products = [for (final item in result.data['products'] as List) Product.fromJson(item as Map<String, dynamic>)];
+    return Loaded(products, fromCache: result.fromCache);
+  }
+
+  Future<OrderReceipt> checkout({
+    required String orderId,
+    required List<CartLine> lines,
+    required String? discountCode,
+    required String paymentToken,
+  }) async {
+    final body = await _api.post('/api/v1/checkout', {
+      'order_id': orderId,
+      'items': [
+        for (final line in lines) {'variant_id': line.variant.variantId, 'quantity': line.quantity},
+      ],
+      'discount_code': discountCode,
+      'payment_token': paymentToken,
+    });
+    return OrderReceipt.fromJson(body);
+  }
+
+  Future<String> saveReceiptPdf(OrderReceipt receipt) async {
+    final directory = await getExternalStorageDirectory() ?? await getApplicationDocumentsDirectory();
+    final file = File(p.join(directory.path, 'receipt-${receipt.orderId}.pdf'));
+    await file.writeAsBytes(base64Decode(receipt.pdfBase64));
+    return file.path;
+  }
+}
