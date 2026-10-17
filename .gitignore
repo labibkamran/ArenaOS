@@ -1,0 +1,5 @@
+# Backend build output, dependencies, coverage and local secrets
+node_modules/
+dist/
+coverage/
+.env

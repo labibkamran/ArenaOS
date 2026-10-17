@@ -1,0 +1,8 @@
+# Keeps the API image build context limited to backend sources
+node_modules
+dist
+coverage
+mobile
+tests
+.git
+.env

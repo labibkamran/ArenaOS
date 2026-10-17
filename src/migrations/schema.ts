@@ -1,0 +1,91 @@
+// Idempotent schema creation and the table list wiped by reset
+export const schemaSql = `
+CREATE TABLE IF NOT EXISTS tenants (
+  tenant_id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  logo_url TEXT NOT NULL,
+  primary_color TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS sports (
+  sport_id TEXT PRIMARY KEY,
+  config JSONB NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS leagues (
+  league_id TEXT PRIMARY KEY,
+  tenant_id TEXT REFERENCES tenants(tenant_id),
+  sport_id TEXT NOT NULL REFERENCES sports(sport_id),
+  name TEXT NOT NULL,
+  config JSONB NOT NULL DEFAULT '{}'
+);
+
+CREATE TABLE IF NOT EXISTS clubs (
+  club_id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL REFERENCES tenants(tenant_id),
+  name TEXT NOT NULL,
+  profile JSONB NOT NULL DEFAULT '{}'
+);
+
+CREATE TABLE IF NOT EXISTS players (
+  player_id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL REFERENCES tenants(tenant_id),
+  club_id TEXT NOT NULL REFERENCES clubs(club_id),
+  name TEXT NOT NULL,
+  position TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS users (
+  user_id TEXT PRIMARY KEY,
+  email TEXT NOT NULL UNIQUE,
+  password_hash TEXT NOT NULL,
+  display_name TEXT NOT NULL,
+  role TEXT NOT NULL,
+  tenant_id TEXT REFERENCES tenants(tenant_id),
+  league_id TEXT REFERENCES leagues(league_id),
+  club_id TEXT REFERENCES clubs(club_id),
+  player_id TEXT REFERENCES players(player_id)
+);
+
+CREATE TABLE IF NOT EXISTS products (
+  product_id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL REFERENCES tenants(tenant_id),
+  club_id TEXT NOT NULL REFERENCES clubs(club_id),
+  name TEXT NOT NULL,
+  category TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS variants (
+  variant_id TEXT PRIMARY KEY,
+  product_id TEXT NOT NULL REFERENCES products(product_id),
+  size TEXT NOT NULL,
+  color TEXT NOT NULL,
+  price_minor INTEGER NOT NULL CHECK (price_minor >= 0),
+  stock INTEGER NOT NULL CHECK (stock >= 0),
+  reserved INTEGER NOT NULL DEFAULT 0 CHECK (reserved >= 0)
+);
+
+CREATE TABLE IF NOT EXISTS discount_codes (
+  code TEXT PRIMARY KEY,
+  percent INTEGER NOT NULL CHECK (percent BETWEEN 1 AND 100)
+);
+
+CREATE TABLE IF NOT EXISTS app_state (
+  key TEXT PRIMARY KEY,
+  value JSONB NOT NULL
+);
+`;
+
+export const resetTables = [
+  "app_state",
+  "discount_codes",
+  "variants",
+  "products",
+  "users",
+  "players",
+  "clubs",
+  "leagues",
+  "sports",
+  "tenants",
+];
