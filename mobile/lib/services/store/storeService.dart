@@ -46,7 +46,9 @@ class StoreService {
 
   Future<String> saveReceiptPdf(OrderReceipt receipt) async {
     final bytes = base64Decode(receipt.pdfBase64);
-    final name = 'receipt-${receipt.orderId}.pdf';
+    final paidDate = receipt.paidAt.length >= 10 ? receipt.paidAt.substring(0, 10) : 'undated';
+    final safeOrder = receipt.orderId.toLowerCase().replaceAll(RegExp(r'[^a-z0-9-]'), '-');
+    final name = 'nascon-receipt-$paidDate-$safeOrder.pdf';
     try {
       final publicFolder = Directory('/storage/emulated/0/Download/NaSCon');
       await publicFolder.create(recursive: true);
