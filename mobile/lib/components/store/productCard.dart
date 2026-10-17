@@ -1,7 +1,9 @@
-// Catalogue row: product name, category, starting price and availability
+// Glass product tile: gradient artwork panel with category icon, name, category, starting price and stock status
 import 'package:flutter/material.dart';
 
 import '../../models/productModel.dart';
+import '../../theme/appTheme.dart';
+import '../shared/statusLabel.dart';
 
 class ProductCard extends StatelessWidget {
   const ProductCard({super.key, required this.product, required this.onTap});
@@ -11,19 +13,53 @@ class ProductCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final brand = Theme.of(context).colorScheme.primary;
+    final textTheme = Theme.of(context).textTheme;
     final available = product.variants.any((variant) => variant.inStock);
     final icon = switch (product.category) {
       'apparel' => Icons.checkroom,
       'digital' => Icons.wallpaper,
       _ => Icons.shopping_bag_outlined,
     };
-    return Card(
-      child: ListTile(
-        leading: Icon(icon, size: 32, semanticLabel: product.category),
-        title: Text(product.name),
-        subtitle: Text('${product.category} · from ${formatPkr(product.fromPriceMinor)}${available ? '' : ' · Sold out'}'),
-        trailing: const Icon(Icons.chevron_right),
-        onTap: onTap,
+    return Semantics(
+      button: true,
+      label: '${product.name}, ${product.category}, from ${formatPkr(product.fromPriceMinor)}, ${available ? 'in stock' : 'sold out'}',
+      excludeSemantics: true,
+      child: Container(
+        decoration: AppGlass.card(),
+        clipBehavior: Clip.antiAlias,
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.sm),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Container(
+                      width: double.infinity,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(AppSpacing.radiusSm + 2),
+                        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppColors.night, Color.lerp(AppColors.steel, brand, 0.6)!]),
+                      ),
+                      child: Icon(icon, size: 48, color: Colors.white),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(product.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: textTheme.titleSmall?.copyWith(color: AppColors.ink, height: 1.2)),
+                  const SizedBox(height: 2),
+                  Text('From ${formatPkr(product.fromPriceMinor)}', style: textTheme.titleMedium?.copyWith(color: AppColors.ink, fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 6),
+                  available
+                      ? const StatusLabel(text: 'In stock', icon: Icons.check_circle, color: AppColors.success)
+                      : const StatusLabel(text: 'Sold out', icon: Icons.block, color: AppColors.danger),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
