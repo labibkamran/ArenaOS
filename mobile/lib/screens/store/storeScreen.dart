@@ -1,6 +1,9 @@
 // Store tab: catalogue list with cart shortcut and loading, empty, cached and error states
 import 'package:flutter/material.dart';
 
+import '../../components/shared/screenHeader.dart';
+import '../../state/store/storeController.dart';
+
 import '../../theme/appTheme.dart';
 
 import '../../components/shared/emptyState.dart';
@@ -53,12 +56,15 @@ class _StoreScreenState extends State<StoreScreen> {
             child: ListView(
               padding: const EdgeInsets.only(bottom: 96),
               children: [
-                _StoreHero(
-                  tenantName:
-                      AppScope.of(context).auth.home?.tenant?.name ?? 'Club',
-                  onOrders: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const OrdersScreen()),
+                ScreenHeader(
+                  title: '${AppScope.of(context).auth.home?.tenant?.name ?? 'Club'} store',
+                  subtitle: 'Official kit, accessories and digital items',
+                  trailing: IconButton.filledTonal(
+                    tooltip: 'My orders',
+                    icon: const Icon(Icons.receipt_long),
+                    onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const OrdersScreen())),
                   ),
+                  bottom: ChoiceChips(labels: StoreController.categories, selected: store.categoryIndex, onSelected: store.setCategory),
                 ),
                 if (store.fromCache)
                   const NoticeBanner(
@@ -77,7 +83,7 @@ class _StoreScreenState extends State<StoreScreen> {
                     padding: EdgeInsets.only(top: 48),
                     child: MessageView.loading(title: 'Loading products…'),
                   )
-                else if (store.products.isEmpty)
+                else if (store.visibleProducts.isEmpty)
                   EmptyState(
                     icon: Icons.storefront_outlined,
                     title: 'No products yet',
@@ -99,7 +105,7 @@ class _StoreScreenState extends State<StoreScreen> {
                       crossAxisSpacing: AppSpacing.sm,
                       childAspectRatio: 0.62,
                       children: [
-                        for (final product in store.products)
+                        for (final product in store.visibleProducts)
                           ProductCard(
                             product: product,
                             onTap: () => Navigator.of(context).push(
@@ -121,67 +127,3 @@ class _StoreScreenState extends State<StoreScreen> {
   }
 }
 
-class _StoreHero extends StatelessWidget {
-  const _StoreHero({required this.tenantName, required this.onOrders});
-
-  final String tenantName;
-  final VoidCallback onOrders;
-
-  @override
-  Widget build(BuildContext context) {
-    final brand = Theme.of(context).colorScheme.primary;
-    return Container(
-      margin: const EdgeInsets.fromLTRB(
-        AppSpacing.md,
-        AppSpacing.md,
-        AppSpacing.md,
-        AppSpacing.sm,
-      ),
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(AppSpacing.radius + 4),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [AppColors.night, Color.lerp(AppColors.steel, brand, 0.55)!],
-        ),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
-        boxShadow: AppShadows.card,
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '$tenantName store',
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                const Text(
-                  'Official kit, accessories and digital items',
-                  style: TextStyle(color: AppColors.onGlassMuted),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          OutlinedButton.icon(
-            style: OutlinedButton.styleFrom(
-              foregroundColor: Colors.white,
-              backgroundColor: Colors.white.withValues(alpha: 0.14),
-              side: BorderSide(color: Colors.white.withValues(alpha: 0.4)),
-            ),
-            onPressed: onOrders,
-            icon: const Icon(Icons.receipt_long, size: 18),
-            label: const Text('Orders'),
-          ),
-        ],
-      ),
-    );
-  }
-}

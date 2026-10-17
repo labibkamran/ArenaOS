@@ -17,9 +17,21 @@ class PaymentOption {
 }
 
 const paymentOptions = [
-  PaymentOption('tok_success', 'Test card — approved', 'Simulates a successful payment.'),
-  PaymentOption('tok_declined', 'Test card — declined', 'Simulates a bank decline.'),
-  PaymentOption('tok_capture_fail', 'Test card — capture fails', 'Authorised, then fails to capture.'),
+  PaymentOption(
+    'tok_success',
+    'Test card — approved',
+    'Simulates a successful payment.',
+  ),
+  PaymentOption(
+    'tok_declined',
+    'Test card — declined',
+    'Simulates a bank decline.',
+  ),
+  PaymentOption(
+    'tok_capture_fail',
+    'Test card — capture fails',
+    'Authorised, then fails to capture.',
+  ),
 ];
 
 class StoreController extends ChangeNotifier {
@@ -36,6 +48,23 @@ class StoreController extends ChangeNotifier {
   String? checkoutError;
   OrderReceipt? lastReceipt;
   String? _pendingOrderId;
+
+  static const categories = ['All', 'Apparel', 'Accessories', 'Digital'];
+  int categoryIndex = 0;
+
+  void setCategory(int index) {
+    categoryIndex = index;
+    notifyListeners();
+  }
+
+  List<Product> get visibleProducts => categoryIndex == 0
+      ? products
+      : products
+            .where(
+              (product) =>
+                  product.category == categories[categoryIndex].toLowerCase(),
+            )
+            .toList();
 
   int get cartCount => cart.fold(0, (sum, line) => sum + line.quantity);
   int get cartTotalMinor => cart.fold(0, (sum, line) => sum + line.totalMinor);
@@ -56,11 +85,18 @@ class StoreController extends ChangeNotifier {
   }
 
   void addToCart(Product product, ProductVariant variant, int quantity) {
-    final index = cart.indexWhere((line) => line.variant.variantId == variant.variantId);
+    final index = cart.indexWhere(
+      (line) => line.variant.variantId == variant.variantId,
+    );
     if (index >= 0) {
-      cart[index] = cart[index].withQuantity((cart[index].quantity + quantity).clamp(1, 10));
+      cart[index] = cart[index].withQuantity(
+        (cart[index].quantity + quantity).clamp(1, 10),
+      );
     } else {
-      cart = [...cart, CartLine(product: product, variant: variant, quantity: quantity)];
+      cart = [
+        ...cart,
+        CartLine(product: product, variant: variant, quantity: quantity),
+      ];
     }
     _pendingOrderId = null;
     notifyListeners();
@@ -69,13 +105,19 @@ class StoreController extends ChangeNotifier {
   void setQuantity(CartLine line, int quantity) {
     cart = [
       for (final item in cart)
-        if (item.variant.variantId != line.variant.variantId) item else if (quantity > 0) item.withQuantity(quantity.clamp(1, 10)),
+        if (item.variant.variantId != line.variant.variantId)
+          item
+        else if (quantity > 0)
+          item.withQuantity(quantity.clamp(1, 10)),
     ];
     _pendingOrderId = null;
     notifyListeners();
   }
 
-  Future<bool> checkout({required String? discountCode, required String paymentToken}) async {
+  Future<bool> checkout({
+    required String? discountCode,
+    required String paymentToken,
+  }) async {
     if (isCheckingOut || cart.isEmpty) return false;
     isCheckingOut = true;
     checkoutError = null;
@@ -103,7 +145,8 @@ class StoreController extends ChangeNotifier {
     }
   }
 
-  Future<String> saveReceipt(OrderReceipt receipt) => _store.saveReceiptPdf(receipt);
+  Future<String> saveReceipt(OrderReceipt receipt) =>
+      _store.saveReceiptPdf(receipt);
 
   List<OrderSummary> orders = [];
   bool isLoadingOrders = false;

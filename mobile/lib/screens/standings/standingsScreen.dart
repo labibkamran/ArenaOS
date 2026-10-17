@@ -6,9 +6,10 @@ import '../../components/layout/auroraCanvas.dart';
 import '../../components/shared/emptyState.dart';
 import '../../components/shared/messageView.dart';
 import '../../components/shared/noticeBanner.dart';
+import '../../components/shared/screenHeader.dart';
 import '../../components/shared/sectionCard.dart';
 import '../../components/shared/statTile.dart';
-import '../../components/standings/leaderCard.dart';
+import '../../components/standings/podium.dart';
 import '../../components/standings/standingsTable.dart';
 import '../../models/standingsModel.dart';
 import '../../state/appScope.dart';
@@ -34,12 +35,10 @@ class StandingsScreen extends StatelessWidget {
             child: ListView(
               padding: const EdgeInsets.only(bottom: AppSpacing.xl),
               children: [
-                LeagueHero(
-                  leagueName: leagueName,
+                ScreenHeader(
+                  title: leagueName,
                   subtitle: hasRows ? 'Top ${standings.qualificationSpots} reach the playoffs' : 'League table',
-                  leagues: leagues,
-                  selectedLeagueId: league.leagueId,
-                  onLeagueChanged: league.select,
+                  trailing: LeagueSwitcher(leagues: leagues, selectedId: league.leagueId, onChanged: league.select),
                 ),
                 if (league.fromCache) const NoticeBanner(message: 'You are offline. Showing the table saved on this phone.'),
                 if (league.errorMessage != null)
@@ -55,8 +54,8 @@ class StandingsScreen extends StatelessWidget {
                     onAction: league.refresh,
                   )
                 else ...[
+                  Podium(standings: standings),
                   _StandingsStats(standings: standings, totalFixtures: league.fixtures.length),
-                  LeaderCard(row: standings.rows.first, name: standings.nameOf(standings.rows.first.teamId)),
                   SectionCard(
                     title: 'League table',
                     subtitle: 'Points first, then the tie-breakers below.',

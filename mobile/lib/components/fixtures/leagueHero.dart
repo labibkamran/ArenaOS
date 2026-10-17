@@ -67,7 +67,7 @@ class LeagueHero extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Align(alignment: Alignment.topRight, child: _LeagueSwitcher(leagues: leagues, selectedId: selectedLeagueId, onChanged: onLeagueChanged)),
+                Align(alignment: Alignment.topRight, child: LeagueSwitcher(leagues: leagues, selectedId: selectedLeagueId, onChanged: onLeagueChanged, onPhoto: true)),
                 const SizedBox(height: 56),
                 Text(leagueName, style: textTheme.headlineSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 2),
@@ -129,12 +129,13 @@ class _FilterPill extends StatelessWidget {
   }
 }
 
-class _LeagueSwitcher extends StatelessWidget {
-  const _LeagueSwitcher({required this.leagues, required this.selectedId, required this.onChanged});
+class LeagueSwitcher extends StatelessWidget {
+  const LeagueSwitcher({super.key, required this.leagues, required this.selectedId, required this.onChanged, this.onPhoto = false});
 
   final List<NamedRef> leagues;
   final String? selectedId;
   final ValueChanged<String> onChanged;
+  final bool onPhoto;
 
   @override
   Widget build(BuildContext context) {
@@ -172,16 +173,16 @@ class _LeagueSwitcher extends StatelessWidget {
         constraints: const BoxConstraints(minHeight: 40),
         padding: const EdgeInsets.symmetric(horizontal: 12),
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.16),
+          color: onPhoto ? Colors.white.withValues(alpha: 0.16) : Colors.white.withValues(alpha: 0.7),
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.35)),
+          border: Border.all(color: onPhoto ? Colors.white.withValues(alpha: 0.35) : Colors.white),
         ),
-        child: const Row(
+        child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.swap_horiz, color: Colors.white, size: 18),
-            SizedBox(width: 6),
-            Text('League', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+            Icon(Icons.swap_horiz, color: onPhoto ? Colors.white : AppColors.ink, size: 18),
+            const SizedBox(width: 6),
+            Text('League', style: TextStyle(color: onPhoto ? Colors.white : AppColors.ink, fontWeight: FontWeight.w700)),
           ],
         ),
       ),
