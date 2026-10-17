@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 
 import '../../components/shared/profileHeader.dart';
+import '../../components/shared/screenHeader.dart';
 
 import '../../components/shared/statTile.dart';
 
@@ -40,18 +41,30 @@ class ClubTab extends StatelessWidget {
     }
     return AuroraCanvas(
       child: ListView(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+        padding: const EdgeInsets.only(bottom: AppSpacing.xl),
         children: [
+          const ScreenHeader(title: 'Clubs', subtitle: 'Profiles, staff and rosters in your organisation'),
           for (final club in clubs)
-            Card(
-              child: ListTile(
-                leading: const Icon(Icons.shield_outlined),
-                title: Text(club.name),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => ClubScreen(clubId: club.id),
+            Container(
+              margin: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: 6),
+              decoration: AppGlass.card(),
+              clipBehavior: Clip.antiAlias,
+              child: Material(
+                type: MaterialType.transparency,
+                child: ListTile(
+                  contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: 6),
+                  leading: CircleAvatar(
+                    radius: 24,
+                    backgroundColor: AppColors.night,
+                    child: Text(
+                      club.name.split(' ').where((part) => part.isNotEmpty).take(2).map((part) => part[0]).join().toUpperCase(),
+                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
+                    ),
                   ),
+                  title: Text(club.name, style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink)),
+                  subtitle: const Text('View profile and roster', style: TextStyle(color: AppColors.inkSoft)),
+                  trailing: const Icon(Icons.chevron_right, color: AppColors.ink),
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ClubScreen(clubId: club.id))),
                 ),
               ),
             ),
