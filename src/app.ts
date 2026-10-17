@@ -1,7 +1,9 @@
 // Express app construction and router mounting (no listening, so tests can import it)
 import express from "express";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler";
+import { apiRoutes } from "./routes/apiRoutes";
 import { leagueRoutes } from "./routes/leagueRoutes";
+import { rbacRoutes } from "./routes/rbacRoutes";
 import { scoringRoutes } from "./routes/scoringRoutes";
 import { systemRoutes } from "./routes/systemRoutes";
 
@@ -12,5 +14,7 @@ app.use(express.json({ limit: "1mb" }));
 app.use(systemRoutes);
 app.use(scoringRoutes);
 app.use(leagueRoutes);
+app.use(rbacRoutes);
+app.use("/api/v1", apiRoutes);
 app.use(notFoundHandler);
 app.use(errorHandler);
