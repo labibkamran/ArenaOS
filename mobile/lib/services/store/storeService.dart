@@ -45,9 +45,20 @@ class StoreService {
   Future<void> changeOrderStatus(String orderId, String status) => _api.post('/api/v1/orders/$orderId/status', {'status': status});
 
   Future<String> saveReceiptPdf(OrderReceipt receipt) async {
-    final directory = await getExternalStorageDirectory() ?? await getApplicationDocumentsDirectory();
-    final file = File(p.join(directory.path, 'receipt-${receipt.orderId}.pdf'));
-    await file.writeAsBytes(base64Decode(receipt.pdfBase64));
-    return file.path;
+    final bytes = base64Decode(receipt.pdfBase64);
+    final name = 'receipt-${receipt.orderId}.pdf';
+    try {
+      final publicFolder = Directory('/storage/emulated/0/Download/NaSCon');
+      await publicFolder.create(recursive: true);
+      final file = File(p.join(publicFolder.path, name));
+      await file.writeAsBytes(bytes, flush: true);
+      return file.path;
+    } on FileSystemException {
+      final directory = await getExternalStorageDirectory() ?? await getApplicationDocumentsDirectory();
+      final file = File(p.join(directory.path, name));
+      await file.writeAsBytes(bytes, flush: true);
+      return file.path;
+    }
   }
+
 }

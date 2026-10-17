@@ -36,7 +36,7 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
         icon: Icons.picture_as_pdf,
         iconColor: const Color(0xFF4ADE80),
         title: 'Receipt saved',
-        message: path.split('/').last,
+        message: path.contains('/Download/') ? 'Download › NaSCon › ${path.split('/').last}' : 'App storage › ${path.split('/').last}',
       );
     } catch (_) {
       if (!mounted) return;
@@ -103,7 +103,9 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
             ),
             if (_savedPath != null)
               NoticeBanner(
-                message: 'PDF saved on this phone as ${_savedPath!.split('/').last} (app storage › Android/data › files).',
+                message: _savedPath!.contains('/Download/')
+                    ? 'Saved to Internal storage › Download › NaSCon › ${_savedPath!.split('/').last}. Open it from the Files app.'
+                    : 'Saved to app storage (Android/data › files) as ${_savedPath!.split('/').last}.',
                 kind: NoticeKind.success,
               ),
             Padding(
