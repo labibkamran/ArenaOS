@@ -39,10 +39,6 @@ class FixturesScreen extends StatelessWidget {
       position: row?.rank,
       points: row?.points,
       nextMatch: upcoming.firstOrNull,
-      onShowOurMatches: () {
-        league.setFilter(FixtureFilter.all);
-        league.setQuery(clubName);
-      },
       shortcuts: [
         if (isManager) ...[
           ClubShortcut('Manage roster', Icons.swap_horiz, () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ClubScreen(clubId: clubId)))),
@@ -108,21 +104,6 @@ class FixturesScreen extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (league.query.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: InputChip(
-                        avatar: const Icon(Icons.filter_list, size: 18, color: AppColors.ink),
-                        label: Text('Showing: ${league.query}', style: const TextStyle(color: AppColors.ink, fontWeight: FontWeight.w700)),
-                        backgroundColor: Colors.white.withValues(alpha: 0.85),
-                        deleteIcon: const Icon(Icons.close, color: AppColors.ink),
-                        deleteButtonTooltipMessage: 'Clear filter',
-                        onDeleted: () => league.setQuery(''),
-                      ),
-                    ),
-                  ),
                 if (league.fromCache) const NoticeBanner(message: 'You are offline. Showing fixtures saved on this phone.'),
                 if (league.errorMessage != null)
                   MessageView(icon: Icons.wifi_off, title: 'Could not load fixtures', message: league.errorMessage, actionLabel: 'Retry', onAction: league.refresh)
@@ -144,6 +125,7 @@ class FixturesScreen extends StatelessWidget {
                     title: 'Schedule',
                     subtitle: visible.isEmpty ? 'No matches match this filter.' : 'Tap a match for the live score and timeline.',
                     child: Column(children: [
+                      _ScheduleFilters(league: league, clubName: user?.clubId == null ? null : league.standings?.nameOf(user!.clubId!)),
                       if (visible.isEmpty)
                         Padding(
                           padding: const EdgeInsets.all(AppSpacing.lg),
@@ -222,5 +204,48 @@ class _StatGrid extends StatelessWidget {
       ),
     ];
     return StatGrid(tiles: tiles);
+  }
+}
+
+class _ScheduleFilters extends StatelessWidget {
+  const _ScheduleFilters({required this.league, required this.clubName});
+
+  final LeagueController league;
+  final String? clubName;
+
+  @override
+  Widget build(BuildContext context) {
+    final club = clubName;
+    final ourOnly = club != null && league.query == club.toLowerCase();
+    final otherQuery = league.query.isNotEmpty && !ourOnly;
+    if (club == null && !otherQuery) return const SizedBox(height: AppSpacing.xs);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.sm, AppSpacing.md, AppSpacing.xs),
+      child: Wrap(spacing: AppSpacing.sm, runSpacing: AppSpacing.sm, children: [
+        if (club != null)
+          FilterChip(
+            avatar: Icon(ourOnly ? Icons.check : Icons.shield_outlined, size: 18, color: ourOnly ? Colors.white : AppColors.ink),
+            showCheckmark: false,
+            label: Text('Our matches only', style: TextStyle(color: ourOnly ? Colors.white : AppColors.ink, fontWeight: FontWeight.w700)),
+            selected: ourOnly,
+            selectedColor: AppColors.night,
+            backgroundColor: Colors.white.withValues(alpha: 0.85),
+            side: BorderSide(color: ourOnly ? AppColors.night : Colors.white),
+            onSelected: (on) {
+              league.setFilter(FixtureFilter.all);
+              league.setQuery(on ? club : '');
+            },
+          ),
+        if (otherQuery)
+          InputChip(
+            avatar: const Icon(Icons.search, size: 18, color: AppColors.ink),
+            label: Text('Search: ${league.query}', style: const TextStyle(color: AppColors.ink, fontWeight: FontWeight.w700)),
+            backgroundColor: Colors.white.withValues(alpha: 0.85),
+            deleteIcon: const Icon(Icons.close, color: AppColors.ink),
+            deleteButtonTooltipMessage: 'Clear search',
+            onDeleted: () => league.setQuery(''),
+          ),
+      ]),
+    );
   }
 }

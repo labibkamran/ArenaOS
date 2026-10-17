@@ -21,7 +21,6 @@ class YourClubCard extends StatelessWidget {
     required this.points,
     required this.nextMatch,
     required this.clubId,
-    required this.onShowOurMatches,
     required this.shortcuts,
   });
 
@@ -30,7 +29,6 @@ class YourClubCard extends StatelessWidget {
   final int? points;
   final MatchSummary? nextMatch;
   final String clubId;
-  final VoidCallback onShowOurMatches;
   final List<ClubShortcut> shortcuts;
 
   @override
@@ -89,7 +87,6 @@ class YourClubCard extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.sm),
           Wrap(spacing: AppSpacing.sm, runSpacing: AppSpacing.sm, children: [
-            OutlinedButton.icon(onPressed: onShowOurMatches, icon: const Icon(Icons.filter_list, size: 18), label: const Text('Show only our matches')),
             for (final shortcut in shortcuts)
               OutlinedButton.icon(onPressed: shortcut.onTap, icon: Icon(shortcut.icon, size: 18), label: Text(shortcut.label)),
           ]),
