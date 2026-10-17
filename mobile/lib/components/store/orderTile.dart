@@ -53,7 +53,24 @@ class OrderTile extends StatelessWidget {
                   spacing: AppSpacing.sm,
                   children: [
                     for (final status in order.nextStatuses)
-                      OutlinedButton(onPressed: () => onAction(status), child: Text(orderActionLabels[status] ?? status)),
+                      OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: status == 'cancelled' || status == 'refunded' ? AppColors.danger : AppColors.night,
+                          backgroundColor: Colors.white.withValues(alpha: 0.85),
+                          side: BorderSide(color: status == 'cancelled' || status == 'refunded' ? AppColors.danger : Colors.white),
+                        ),
+                        onPressed: () => onAction(status),
+                        icon: Icon(
+                          switch (status) {
+                            'packed' => Icons.inventory_2_outlined,
+                            'shipped' => Icons.local_shipping_outlined,
+                            'delivered' => Icons.check_circle_outline,
+                            _ => Icons.undo,
+                          },
+                          size: 18,
+                        ),
+                        label: Text(orderActionLabels[status] ?? status, style: const TextStyle(fontWeight: FontWeight.w700)),
+                      ),
                   ],
                 ),
             ],

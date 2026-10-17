@@ -1,6 +1,9 @@
 // Orders: customers track their orders; the selling club moves them through packed/shipped/delivered or refunds
 import 'package:flutter/material.dart';
 
+import '../../components/shared/screenHeader.dart';
+import '../../theme/appTheme.dart';
+
 import '../../components/layout/auroraCanvas.dart';
 
 import '../../components/layout/appTopBar.dart';
@@ -75,8 +78,14 @@ class _OrdersScreenState extends State<OrdersScreen> {
           builder: (context, _) => RefreshIndicator(
             onRefresh: store.loadOrders,
             child: ListView(
-              padding: const EdgeInsets.symmetric(vertical: 8),
+              padding: const EdgeInsets.only(bottom: AppSpacing.xl),
               children: [
+                ScreenHeader(
+                  title: 'Orders',
+                  subtitle: store.orders.any((order) => order.nextStatuses.isNotEmpty)
+                      ? 'Pack, ship and deliver club orders, or refund them.'
+                      : 'Track your purchases and their delivery status.',
+                ),
                 if (store.ordersFromCache)
                   const NoticeBanner(
                     message:

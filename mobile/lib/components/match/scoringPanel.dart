@@ -42,17 +42,38 @@ class ScoringPanel extends StatelessWidget {
             if (status == 'upcoming')
               FilledButton.icon(onPressed: onStart, icon: const Icon(Icons.play_arrow), label: const Text('Start match')),
             if (status == 'in_progress') ...[
-              for (final (isHome, name) in [(true, homeName), (false, awayName)]) ...[
-                Text(name, style: theme.textTheme.labelLarge),
-                Wrap(
-                  spacing: AppSpacing.sm,
-                  children: [
-                    for (final type in eventTypes)
-                      OutlinedButton(onPressed: () => onScore(isHome, type), child: Text('+ ${type.replaceAll('_', ' ')}')),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.sm),
-              ],
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                for (final (isHome, name) in [(true, homeName), (false, awayName)])
+                  Expanded(
+                    child: Container(
+                      margin: EdgeInsets.only(right: isHome ? AppSpacing.sm / 2 : 0, left: isHome ? 0 : AppSpacing.sm / 2),
+                      padding: const EdgeInsets.all(AppSpacing.sm),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.6),
+                        borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+                        border: Border.all(color: Colors.white),
+                      ),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                        Text(isHome ? 'HOME' : 'AWAY', style: theme.textTheme.labelSmall?.copyWith(color: AppColors.inkSoft, fontWeight: FontWeight.w800)),
+                        Text(name, maxLines: 2, style: theme.textTheme.titleSmall?.copyWith(color: AppColors.ink, fontWeight: FontWeight.w800)),
+                        const SizedBox(height: AppSpacing.sm),
+                        for (final type in eventTypes) ...[
+                          FilledButton(
+                            style: FilledButton.styleFrom(
+                              backgroundColor: AppColors.night,
+                              minimumSize: const Size.fromHeight(AppSpacing.minTouch),
+                              padding: const EdgeInsets.symmetric(horizontal: 8),
+                            ),
+                            onPressed: () => onScore(isHome, type),
+                            child: Text('+ ${type.replaceAll('_', ' ')}', maxLines: 1, overflow: TextOverflow.ellipsis),
+                          ),
+                          const SizedBox(height: 6),
+                        ],
+                      ]),
+                    ),
+                  ),
+              ]),
+              const SizedBox(height: AppSpacing.md),
               OutlinedButton.icon(onPressed: onEnd, icon: const Icon(Icons.flag), label: const Text('End match')),
             ],
             if (status == 'completed') const Text('This match is finished. You can still correct events in the timeline.'),
