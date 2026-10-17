@@ -71,6 +71,28 @@ CREATE TABLE IF NOT EXISTS discount_codes (
   percent INTEGER NOT NULL CHECK (percent BETWEEN 1 AND 100)
 );
 
+CREATE TABLE IF NOT EXISTS matches (
+  match_id TEXT PRIMARY KEY,
+  sport_id TEXT NOT NULL REFERENCES sports(sport_id),
+  league_id TEXT,
+  home_team_id TEXT NOT NULL,
+  away_team_id TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS match_events (
+  event_id TEXT PRIMARY KEY,
+  match_id TEXT NOT NULL REFERENCES matches(match_id),
+  sequence INTEGER NOT NULL,
+  type TEXT NOT NULL,
+  payload JSONB NOT NULL,
+  signature TEXT NOT NULL,
+  request_key TEXT NOT NULL,
+  response JSONB NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (match_id, sequence)
+);
+
 CREATE TABLE IF NOT EXISTS app_state (
   key TEXT PRIMARY KEY,
   value JSONB NOT NULL
@@ -78,6 +100,8 @@ CREATE TABLE IF NOT EXISTS app_state (
 `;
 
 export const resetTables = [
+  "match_events",
+  "matches",
   "app_state",
   "discount_codes",
   "variants",
