@@ -44,6 +44,11 @@ class StoreService {
 
   Future<void> changeOrderStatus(String orderId, String status) => _api.post('/api/v1/orders/$orderId/status', {'status': status});
 
+  Future<void> schedulePrice(String variantId, int priceMinor, DateTime effectiveFrom) => _api.post(
+        '/api/v1/variants/$variantId/price-schedule',
+        {'price_minor': priceMinor, 'effective_from': '${effectiveFrom.toUtc().toIso8601String().split('.').first}Z'},
+      );
+
   Future<String> saveReceiptPdf(OrderReceipt receipt) async {
     final bytes = base64Decode(receipt.pdfBase64);
     final paidDate = receipt.paidAt.length >= 10 ? receipt.paidAt.substring(0, 10) : 'undated';

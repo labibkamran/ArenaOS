@@ -151,6 +151,18 @@ class StoreController extends ChangeNotifier {
     }
   }
 
+  Future<String?> changePrice(String variantId, String pkrText, DateTime effectiveFrom) async {
+    final value = double.tryParse(pkrText.trim());
+    if (value == null || value < 0) return 'Enter a price in PKR, for example 4500';
+    try {
+      await _store.schedulePrice(variantId, (value * 100).round(), effectiveFrom);
+      await load();
+      return null;
+    } catch (error) {
+      return describeError(error);
+    }
+  }
+
   Future<String> saveReceipt(OrderReceipt receipt) =>
       _store.saveReceiptPdf(receipt);
 

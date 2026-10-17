@@ -5,7 +5,6 @@ import '../../models/productModel.dart';
 
 import '../../components/shared/statTile.dart';
 
-import '../../components/shared/primaryButton.dart';
 
 import '../../components/shared/screenHeader.dart';
 import '../../state/store/storeController.dart';
@@ -67,15 +66,11 @@ class _StoreScreenState extends State<StoreScreen> {
                   ),
                   bottom: ChoiceChips(labels: StoreController.categories, selected: store.categoryIndex, onSelected: store.setCategory),
                 ),
-                _ManagerStoreStats(store: store),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(AppSpacing.md, 0, AppSpacing.md, AppSpacing.sm),
-                  child: PrimaryButton(
-                    label: store.ordersToPack == 0 ? 'View club orders' : 'Fulfil orders · ${store.ordersToPack} to pack',
-                    icon: Icons.inventory_2_outlined,
-                    onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const OrdersScreen())),
-                  ),
+                _FulfilmentCard(
+                  toPack: store.ordersToPack,
+                  onOpen: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const OrdersScreen())),
                 ),
+                _ManagerStoreStats(store: store),
                 ] else ...[
                 ScreenHeader(
                   title: '${AppScope.of(context).auth.home?.tenant?.name ?? 'Club'} store',
@@ -204,5 +199,56 @@ class _ManagerStoreStats extends StatelessWidget {
         visual: MiniBars(values: [for (final variant in variants) variant.stock], color: brand),
       ),
     ]);
+  }
+}
+
+class _FulfilmentCard extends StatelessWidget {
+  const _FulfilmentCard({required this.toPack, required this.onOpen});
+
+  final int toPack;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final urgent = toPack > 0;
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm),
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(AppSpacing.radius),
+        color: urgent ? const Color(0xFFFFF7ED) : Colors.white.withValues(alpha: 0.85),
+        border: Border.all(color: urgent ? AppColors.warning : Colors.white, width: urgent ? 1.5 : 1.2),
+        boxShadow: AppShadows.card,
+      ),
+      child: Row(children: [
+        Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(shape: BoxShape.circle, color: (urgent ? AppColors.warning : AppColors.success).withValues(alpha: 0.15)),
+          child: Icon(urgent ? Icons.inventory_2_outlined : Icons.check_circle_outline, color: urgent ? AppColors.warning : AppColors.success),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(
+              urgent ? '$toPack order${toPack == 1 ? '' : 's'} to pack' : 'All orders fulfilled',
+              style: const TextStyle(color: AppColors.ink, fontWeight: FontWeight.w800, fontSize: 16),
+            ),
+            Text(
+              urgent ? 'Customers have paid. Pack and ship them next.' : 'New paid orders will appear here.',
+              style: const TextStyle(color: AppColors.inkSoft),
+            ),
+          ]),
+        ),
+        const SizedBox(width: AppSpacing.sm),
+        urgent
+            ? FilledButton(
+                style: FilledButton.styleFrom(backgroundColor: AppColors.night, minimumSize: const Size(48, 48)),
+                onPressed: onOpen,
+                child: const Text('Fulfil now'),
+              )
+            : TextButton(style: TextButton.styleFrom(foregroundColor: AppColors.night), onPressed: onOpen, child: const Text('View')),
+      ]),
+    );
   }
 }

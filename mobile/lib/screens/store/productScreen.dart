@@ -6,7 +6,6 @@ import '../../components/layout/glassSheet.dart';
 import '../../components/layout/appTopBar.dart';
 import '../../components/shared/appToast.dart';
 import '../../components/shared/messageView.dart';
-import '../../components/shared/noticeBanner.dart';
 import '../../components/shared/primaryButton.dart';
 import '../../components/store/variantPicker.dart';
 import '../../models/productModel.dart';
@@ -149,10 +148,7 @@ class _ProductScreenState extends State<ProductScreen> {
                 ]),
                 const SizedBox(height: AppSpacing.lg),
                 if (AppScope.of(context).auth.user?.isClubManager ?? false)
-                  NoticeBanner(
-                    message: 'Store manager view: customers buy this in the app. Stock above updates live after every sale or refund.',
-                    margin: EdgeInsets.zero,
-                  )
+                  _PriceEditor(variant: selected)
                 else if (selected == null)
                   const Text('All options are sold out.')
                 else
@@ -177,6 +173,108 @@ class _ProductScreenState extends State<ProductScreen> {
           },
         ),
       ),
+    );
+  }
+}
+
+class _PriceEditor extends StatefulWidget {
+  const _PriceEditor({required this.variant});
+
+  final ProductVariant? variant;
+
+  @override
+  State<_PriceEditor> createState() => _PriceEditorState();
+}
+
+class _PriceEditorState extends State<_PriceEditor> {
+  final _price = TextEditingController();
+  DateTime _from = DateTime.now();
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _price.dispose();
+    super.dispose();
+  }
+
+  Future<void> _apply() async {
+    final variant = widget.variant;
+    if (variant == null) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final error = await AppScope.of(context).store.changePrice(variant.variantId, _price.text, _from);
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _error = error;
+    });
+    if (error == null) {
+      showAppToast(
+        context,
+        icon: Icons.sell_outlined,
+        iconColor: const Color(0xFF4ADE80),
+        title: 'Price updated',
+        message: '${variant.label} now PKR ${_price.text.trim()} from ${_from.toLocal().toString().substring(0, 16)}',
+      );
+      _price.clear();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final variant = widget.variant;
+    final textTheme = Theme.of(context).textTheme;
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.8),
+        borderRadius: BorderRadius.circular(AppSpacing.radius),
+        border: Border.all(color: Colors.white),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          const Icon(Icons.tune, color: AppColors.ink),
+          const SizedBox(width: AppSpacing.sm),
+          Text('Manage this product', style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800, color: AppColors.ink)),
+        ]),
+        const SizedBox(height: 4),
+        Text(
+          variant == null ? 'Select an option above to change its price.' : 'Change the price of ${variant.label} (now ${formatPkr(variant.priceMinor)}).',
+          style: textTheme.bodyMedium?.copyWith(color: AppColors.inkSoft),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        TextField(
+          controller: _price,
+          enabled: variant != null && !_busy,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: InputDecoration(labelText: 'New price (PKR)', hintText: 'e.g. 4200', prefixIcon: const Icon(Icons.sell_outlined), errorText: _error),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(foregroundColor: AppColors.night),
+          onPressed: variant == null
+              ? null
+              : () async {
+                  final picked = await showDatePicker(
+                    context: context,
+                    initialDate: _from,
+                    firstDate: DateTime.now().subtract(const Duration(days: 1)),
+                    lastDate: DateTime(2028, 12, 31),
+                    helpText: 'Price applies from',
+                  );
+                  if (picked != null) setState(() => _from = picked);
+                },
+          icon: const Icon(Icons.event),
+          label: Text('Applies from ${_from.toLocal().toString().substring(0, 10)}'),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        PrimaryButton(label: 'Save price', icon: Icons.check, isBusy: _busy, onPressed: variant == null ? null : _apply),
+        const SizedBox(height: AppSpacing.sm),
+        Text('Stock shown above updates live after every sale or refund.', style: textTheme.bodySmall?.copyWith(color: AppColors.inkSoft)),
+      ]),
     );
   }
 }
