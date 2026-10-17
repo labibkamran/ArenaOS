@@ -15,7 +15,7 @@ interface TeamRecord {
   hadBye: boolean;
 }
 
-const searchNodeLimit = 3_000_000;
+const searchNodeLimit = 400_000;
 
 function buildRecords(teams: string[], history: SwissHistoryRound[]): Map<string, TeamRecord> {
   const records = new Map(teams.map((team, index) => [team, { team, seed: index + 1, halfPoints: 0, opponents: [] as string[], hadBye: false }]));
