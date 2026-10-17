@@ -2,6 +2,24 @@
 import { MatchOutcome, MatchRecord, MatchStatus, ScoreProjection, StoredEvent, TeamScore } from "../models/matchModel";
 import { ScoringEventRule, SportConfig } from "../models/sportModel";
 
+const nextStatus: Partial<Record<StoredEvent["type"], MatchStatus>> = {
+  match_start: "in_progress",
+  match_end: "completed",
+  match_postpone: "postponed",
+  match_abandon: "abandoned",
+  match_cancel: "cancelled",
+  match_reschedule: "upcoming",
+};
+
+export const allowedFrom: Partial<Record<StoredEvent["type"], MatchStatus[]>> = {
+  match_start: ["upcoming"],
+  match_end: ["in_progress"],
+  match_postpone: ["upcoming", "in_progress"],
+  match_abandon: ["in_progress"],
+  match_cancel: ["upcoming", "postponed"],
+  match_reschedule: ["upcoming", "postponed"],
+};
+
 export function scoreValue(rule: ScoringEventRule): number {
   return rule.points ?? rule.runs ?? rule.rounds ?? 0;
 }
@@ -33,8 +51,7 @@ export function projectMatch(sport: SportConfig, match: MatchRecord, events: Sto
   let status: MatchStatus = "upcoming";
   let tiebreakWinner: string | null = null;
   for (const event of events) {
-    if (event.type === "match_start") status = "in_progress";
-    if (event.type === "match_end") status = "completed";
+    status = nextStatus[event.type] ?? status;
     if (compensatedBy.has(event.event_id) || event.type === "compensation") continue;
     const team = teams[String(event.payload.team_id)];
     if (event.type === "score" && team) {

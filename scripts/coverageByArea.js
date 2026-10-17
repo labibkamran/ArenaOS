@@ -3,7 +3,16 @@ const fs = require("fs");
 const path = require("path");
 
 const areas = {
-  fixtures: ["fixtureRoundRobin", "fixtureSwiss", "fixtureBrackets", "fixtureService", "fixtureValidator", "fixtureController"],
+  fixtures: [
+    "fixtureRoundRobin",
+    "fixtureSwiss",
+    "fixtureBrackets",
+    "fixtureService",
+    "fixtureValidator",
+    "fixtureController",
+    "scheduleConflicts",
+    "scheduleService",
+  ],
   scoring: ["scoreProjection", "signatureService", "eventService", "sportService", "eventValidator", "sportValidator", "scoringController"],
   standings: ["standingsEngine", "leagueService", "leagueValidator", "leagueController"],
   store: ["checkoutService", "orderPricing", "paymentGateway", "receiptPdf", "checkoutValidator", "storeController"],

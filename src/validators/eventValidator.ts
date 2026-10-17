@@ -17,13 +17,32 @@ const payloadByType = {
   tiebreak_winner: teamPayload,
   match_end: z.object({}),
   compensation: z.object({ compensates: idString, reason: z.string().max(500) }),
+  match_postpone: z.object({ reason: z.string().max(500).optional() }),
+  match_abandon: z.object({ reason: z.string().max(500).optional() }),
+  match_cancel: z.object({ reason: z.string().max(500).optional() }),
+  match_reschedule: z.object({
+    scheduled_at: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/),
+    venue: z.string().min(1).max(120).optional(),
+  }),
 };
 
 export const eventSchema = z
   .object({
     event_id: idString,
     match_id: idString,
-    type: z.enum(["match_init", "match_start", "score", "discipline", "tiebreak_winner", "match_end", "compensation"]),
+    type: z.enum([
+      "match_init",
+      "match_start",
+      "score",
+      "discipline",
+      "tiebreak_winner",
+      "match_end",
+      "compensation",
+      "match_postpone",
+      "match_abandon",
+      "match_cancel",
+      "match_reschedule",
+    ]),
     payload: z.record(z.unknown()),
   })
   .superRefine((event, ctx) => {

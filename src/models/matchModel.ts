@@ -6,7 +6,11 @@ export type EventType =
   | "discipline"
   | "tiebreak_winner"
   | "match_end"
-  | "compensation";
+  | "compensation"
+  | "match_postpone"
+  | "match_abandon"
+  | "match_cancel"
+  | "match_reschedule";
 
 export interface MatchRecord {
   match_id: string;
@@ -33,7 +37,7 @@ export interface TeamScore {
   fair_play: number;
 }
 
-export type MatchStatus = "upcoming" | "in_progress" | "completed";
+export type MatchStatus = "upcoming" | "in_progress" | "completed" | "postponed" | "abandoned" | "cancelled";
 export type MatchOutcome = "pending" | "home_win" | "away_win" | "draw" | "undecided";
 
 export interface ScoreProjection {

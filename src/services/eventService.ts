@@ -5,7 +5,8 @@ import { MatchRecord, ScoreProjection, StoredEvent } from "../models/matchModel"
 import { SportConfig } from "../models/sportModel";
 import { EventRequest } from "../validators/eventValidator";
 import { notifyMatchChanged } from "./liveHub";
-import { projectMatch } from "./scoreProjection";
+import { assertNoScheduleConflicts } from "./scheduleService";
+import { allowedFrom, projectMatch } from "./scoreProjection";
 import { canonicalJson, signRecord } from "./signatureService";
 import { requireSport } from "./sportService";
 
@@ -109,6 +110,20 @@ async function checkRules(db: Queryable, sport: SportConfig, match: MatchRecord,
     case "compensation":
       await checkCompensation(db, match, events, String(payload.compensates));
       return;
+    case "match_postpone":
+    case "match_abandon":
+    case "match_cancel":
+    case "match_reschedule": {
+      const allowed = allowedFrom[request.type]!;
+      if (!allowed.includes(status)) {
+        throw conflict("ILLEGAL_TRANSITION", `Cannot apply ${request.type} to a match that is ${status}.`, { from: status, allowed_from: allowed });
+      }
+      if (request.type === "match_reschedule") {
+        const current = await db.query("SELECT venue FROM matches WHERE match_id = $1", [match.match_id]);
+        await assertNoScheduleConflicts(db, match, sport, String(payload.scheduled_at), (payload.venue as string | undefined) ?? current.rows[0].venue);
+      }
+      return;
+    }
   }
 }
 
@@ -154,6 +169,13 @@ async function appendOnce(request: EventRequest, rawPayload: Record<string, unkn
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
       [request.event_id, request.match_id, sequence, request.type, JSON.stringify(rawPayload), body.signature, requestKey, JSON.stringify(body)],
     );
+    if (request.type === "match_reschedule") {
+      await client.query("UPDATE matches SET scheduled_at = $2, venue = COALESCE($3, venue) WHERE match_id = $1", [
+        request.match_id,
+        request.payload.scheduled_at,
+        request.payload.venue ?? null,
+      ]);
+    }
     return { created: true, body };
   });
 }

@@ -95,6 +95,20 @@ describe.skipIf(!hasDatabase)("API integration", () => {
       expect((await api.get("/audit/v1/score/none")).status).toBe(404);
     });
 
+    it("postpones, reschedules with conflict detection, abandons and cancels per the status machine", async () => {
+      expect((await event("p1", "fx-alpha-04", "match_postpone", { reason: "Rain" })).status).toBe(201);
+      expect((await event("p2", "fx-alpha-04", "match_start")).body.error.code).toBe("ILLEGAL_TRANSITION");
+      const clash = await event("p3", "fx-alpha-04", "match_reschedule", { scheduled_at: "2026-10-24T14:30:00Z" });
+      expect(clash.body.error.code).toBe("SCHEDULE_CONFLICT");
+      expect(clash.body.error.details.conflicts).toEqual(expect.arrayContaining([{ type: "team_overlap", match_id: "fx-alpha-05", team_id: "club-alpha-4" }]));
+      expect((await event("p4", "fx-alpha-04", "match_reschedule", { scheduled_at: "2026-11-02T14:00:00Z" })).status).toBe(201);
+      expect((await api.get("/audit/v1/score/fx-alpha-04")).body.status).toBe("upcoming");
+      expect((await event("p5", "fx-alpha-03", "match_abandon", { reason: "Floodlights" })).status).toBe(201);
+      expect((await api.get("/audit/v1/score/fx-alpha-03")).body.status).toBe("abandoned");
+      expect((await event("p6", "fx-alpha-01", "match_cancel")).body.error.code).toBe("ILLEGAL_TRANSITION");
+      expect((await event("p7", "fx-alpha-06", "match_cancel")).status).toBe(201);
+    });
+
     it("applies innings and round model limits from config", async () => {
       await event("i1", "c1", "match_init", { sport_id: "cricket", home_team_id: "a", away_team_id: "b" });
       await event("i2", "c1", "match_start");
