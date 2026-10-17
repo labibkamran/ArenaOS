@@ -2,7 +2,7 @@
 import 'package:flutter/material.dart';
 
 import '../../components/fixtures/featuredMatchCard.dart';
-import '../../components/fixtures/fixturesHero.dart';
+import '../../components/fixtures/leagueHero.dart';
 import '../../components/fixtures/matchCard.dart';
 import '../../components/layout/auroraCanvas.dart';
 import '../../components/layout/syncStatusChip.dart';
@@ -40,11 +40,12 @@ class FixturesScreen extends StatelessWidget {
             child: ListView(
               padding: const EdgeInsets.only(bottom: AppSpacing.xl),
               children: [
-                FixturesHero(
+                LeagueHero(
                   leagueName: leagueName,
                   leagues: leagues,
                   selectedLeagueId: league.leagueId,
                   onLeagueChanged: league.select,
+                  subtitle: 'Fixtures, live scores and results',
                   filters: [
                     HeroFilter('All', league.fixtures.length),
                     HeroFilter('Live', league.liveMatches.length),

@@ -1,4 +1,4 @@
-// Fixtures hero: stadium photo card with league title, league switcher and translucent filter pills
+// League hero: stadium photo card with league title, subtitle, league switcher and optional translucent filter pills
 import 'package:flutter/material.dart';
 
 import '../../models/homeModel.dart';
@@ -11,25 +11,27 @@ class HeroFilter {
   final int? count;
 }
 
-class FixturesHero extends StatelessWidget {
-  const FixturesHero({
+class LeagueHero extends StatelessWidget {
+  const LeagueHero({
     super.key,
     required this.leagueName,
     required this.leagues,
     required this.selectedLeagueId,
     required this.onLeagueChanged,
-    required this.filters,
-    required this.selectedFilter,
-    required this.onFilterChanged,
+    required this.subtitle,
+    this.filters = const [],
+    this.selectedFilter = 0,
+    this.onFilterChanged,
   });
 
   final String leagueName;
+  final String subtitle;
   final List<NamedRef> leagues;
   final String? selectedLeagueId;
   final ValueChanged<String> onLeagueChanged;
   final List<HeroFilter> filters;
   final int selectedFilter;
-  final ValueChanged<int> onFilterChanged;
+  final ValueChanged<int>? onFilterChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -69,8 +71,9 @@ class FixturesHero extends StatelessWidget {
                 const SizedBox(height: 56),
                 Text(leagueName, style: textTheme.headlineSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 2),
-                Text('Fixtures, live scores and results', style: textTheme.bodyMedium?.copyWith(color: AppColors.onGlassMuted)),
-                const SizedBox(height: AppSpacing.md),
+                Text(subtitle, style: textTheme.bodyMedium?.copyWith(color: AppColors.onGlassMuted)),
+                if (filters.isNotEmpty) const SizedBox(height: AppSpacing.md),
+                if (filters.isNotEmpty)
                 SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   child: Row(
@@ -78,7 +81,7 @@ class FixturesHero extends StatelessWidget {
                       for (var i = 0; i < filters.length; i++)
                         Padding(
                           padding: const EdgeInsets.only(right: AppSpacing.sm),
-                          child: _FilterPill(filter: filters[i], selected: i == selectedFilter, onTap: () => onFilterChanged(i)),
+                          child: _FilterPill(filter: filters[i], selected: i == selectedFilter, onTap: () => onFilterChanged?.call(i)),
                         ),
                     ],
                   ),
