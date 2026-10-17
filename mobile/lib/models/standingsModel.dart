@@ -33,7 +33,7 @@ class StandingRow {
         lost: json['lost'] as int,
         diff: json['diff'] as num,
         points: json['points'] as int,
-        scored: json['scored'] as num,
+        scored: (json['scored'] as num?) ?? 0,
         status: json['status'] as String,
       );
 }
