@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../components/fixtures/featuredMatchCard.dart';
 import '../../components/fixtures/leagueHero.dart';
 import '../../components/fixtures/matchCard.dart';
+import '../../components/fixtures/yourClubCard.dart';
 import '../../components/layout/auroraCanvas.dart';
 import '../../components/layout/syncStatusChip.dart';
 import '../../components/shared/emptyState.dart';
@@ -15,13 +16,42 @@ import '../../models/matchModel.dart';
 import '../../state/appScope.dart';
 import '../../state/league/leagueController.dart';
 import '../../theme/appTheme.dart';
+import '../club/clubScreen.dart';
 import '../match/matchScreen.dart';
+import '../store/ordersScreen.dart';
 
 class FixturesScreen extends StatelessWidget {
   const FixturesScreen({super.key});
 
   void _open(BuildContext context, MatchSummary match) =>
       Navigator.of(context).push(MaterialPageRoute(builder: (_) => MatchScreen(matchId: match.matchId)));
+
+  Widget _yourClub(BuildContext context, LeagueController league, String clubId, bool isManager) {
+    final row = league.standings?.rows.where((item) => item.teamId == clubId).firstOrNull;
+    final clubName = league.standings?.nameOf(clubId) ?? 'Your club';
+    final upcoming = league.fixtures
+        .where((match) => match.isUpcoming && (match.home.teamId == clubId || match.away.teamId == clubId) && match.scheduledAt != null)
+        .toList()
+      ..sort((a, b) => a.scheduledAt!.compareTo(b.scheduledAt!));
+    return YourClubCard(
+      clubName: clubName,
+      clubId: clubId,
+      position: row?.rank,
+      points: row?.points,
+      nextMatch: upcoming.firstOrNull,
+      onShowOurMatches: () {
+        league.setFilter(FixtureFilter.all);
+        league.setQuery(clubName);
+      },
+      shortcuts: [
+        if (isManager) ...[
+          ClubShortcut('Manage roster', Icons.swap_horiz, () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ClubScreen(clubId: clubId)))),
+          ClubShortcut('Club orders', Icons.receipt_long, () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const OrdersScreen()))),
+        ] else
+          ClubShortcut('View club', Icons.shield_outlined, () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ClubScreen(clubId: clubId)))),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -35,6 +65,7 @@ class FixturesScreen extends StatelessWidget {
           final leagueName = leagues.where((item) => item.id == league.leagueId).map((item) => item.name).firstOrNull ?? 'Fixtures';
           final featured = league.liveMatches.firstOrNull ?? league.nextMatch;
           final visible = league.visibleFixtures;
+          final user = deps.auth.user;
           return RefreshIndicator(
             onRefresh: league.refresh,
             child: ListView(
@@ -77,6 +108,21 @@ class FixturesScreen extends StatelessWidget {
                     ),
                   ),
                 ),
+                if (league.query.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: InputChip(
+                        avatar: const Icon(Icons.filter_list, size: 18, color: AppColors.ink),
+                        label: Text('Showing: ${league.query}', style: const TextStyle(color: AppColors.ink, fontWeight: FontWeight.w700)),
+                        backgroundColor: Colors.white.withValues(alpha: 0.85),
+                        deleteIcon: const Icon(Icons.close, color: AppColors.ink),
+                        deleteButtonTooltipMessage: 'Clear filter',
+                        onDeleted: () => league.setQuery(''),
+                      ),
+                    ),
+                  ),
                 if (league.fromCache) const NoticeBanner(message: 'You are offline. Showing fixtures saved on this phone.'),
                 if (league.errorMessage != null)
                   MessageView(icon: Icons.wifi_off, title: 'Could not load fixtures', message: league.errorMessage, actionLabel: 'Retry', onAction: league.refresh)
@@ -91,6 +137,7 @@ class FixturesScreen extends StatelessWidget {
                     onAction: league.refresh,
                   )
                 else ...[
+                  if (user?.clubId != null) _yourClub(context, league, user!.clubId!, user.isClubManager),
                   _StatGrid(league: league),
                   if (featured != null) FeaturedMatchCard(match: featured, onTap: () => _open(context, featured)),
                   SectionCard(
