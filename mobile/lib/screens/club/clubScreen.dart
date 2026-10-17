@@ -163,6 +163,7 @@ class _ClubProfileViewState extends State<ClubProfileView> {
                       : 'Players registered for this season.',
                   leading: const Icon(Icons.groups_outlined),
                   child: RosterList(
+                    selfPlayerId: AppScope.of(context).auth.user?.playerId,
                     members: club.roster,
                     canManage: _canManage,
                     onManage: (member) => Navigator.of(context).push(
@@ -282,6 +283,7 @@ class _ClubProfileViewState extends State<ClubProfileView> {
                       : 'Players registered for this season.',
                   leading: const Icon(Icons.groups_outlined),
                   child: RosterList(
+                    selfPlayerId: AppScope.of(context).auth.user?.playerId,
                     members: club.roster,
                     canManage: _canManage,
                     onManage: (member) => Navigator.of(context).push(

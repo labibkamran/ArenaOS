@@ -5,11 +5,12 @@ import '../../models/clubModel.dart';
 import '../../theme/appTheme.dart';
 
 class RosterList extends StatelessWidget {
-  const RosterList({super.key, required this.members, required this.canManage, required this.onManage});
+  const RosterList({super.key, required this.members, required this.canManage, required this.onManage, this.selfPlayerId});
 
   final List<RosterMember> members;
   final bool canManage;
   final ValueChanged<RosterMember> onManage;
+  final String? selfPlayerId;
 
   @override
   Widget build(BuildContext context) {
@@ -19,7 +20,7 @@ class RosterList extends StatelessWidget {
     return Column(children: [
       for (var i = 0; i < members.length; i++) ...[
         if (i > 0) const Divider(height: 1, indent: AppSpacing.md, endIndent: AppSpacing.md),
-        _RosterRow(member: members[i], canManage: canManage, onManage: () => onManage(members[i])),
+        _RosterRow(member: members[i], canManage: canManage, isSelf: members[i].playerId == selfPlayerId, onManage: () => onManage(members[i])),
       ],
       const SizedBox(height: AppSpacing.sm),
     ]);
@@ -27,10 +28,11 @@ class RosterList extends StatelessWidget {
 }
 
 class _RosterRow extends StatelessWidget {
-  const _RosterRow({required this.member, required this.canManage, required this.onManage});
+  const _RosterRow({required this.member, required this.canManage, required this.isSelf, required this.onManage});
 
   final RosterMember member;
   final bool canManage;
+  final bool isSelf;
   final VoidCallback onManage;
 
   @override
@@ -42,8 +44,16 @@ class _RosterRow extends StatelessWidget {
     return Semantics(
       container: true,
       label: '${member.name}, ${member.position}, $roleLabel${member.isOnLoan ? ', on loan until ${member.loanEndDate}' : ''}',
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: 10),
+      child: Container(
+        margin: isSelf ? const EdgeInsets.symmetric(horizontal: AppSpacing.sm) : EdgeInsets.zero,
+        padding: EdgeInsets.symmetric(horizontal: isSelf ? AppSpacing.sm : AppSpacing.md, vertical: 10),
+        decoration: isSelf
+            ? BoxDecoration(
+                color: brand.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+                border: Border.all(color: brand.withValues(alpha: 0.5)),
+              )
+            : null,
         child: Row(children: [
           Container(
             width: 44,
@@ -63,6 +73,7 @@ class _RosterRow extends StatelessWidget {
               Wrap(spacing: 6, runSpacing: 4, children: [
                 _Tag(text: '${roleLabel[0].toUpperCase()}${roleLabel.substring(1)}', icon: isCaptain ? Icons.star_rounded : null, strong: isCaptain),
                 if (member.isOnLoan) _Tag(text: 'On loan to ${member.loanEndDate}', icon: Icons.swap_horiz),
+                if (isSelf) const _Tag(text: 'You', icon: Icons.person, strong: true),
               ]),
             ]),
           ),

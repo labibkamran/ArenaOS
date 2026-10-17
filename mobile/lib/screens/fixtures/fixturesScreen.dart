@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../components/fixtures/featuredMatchCard.dart';
 import '../../components/fixtures/leagueHero.dart';
+import '../../components/fixtures/leagueControlCard.dart';
 import '../../components/fixtures/matchCard.dart';
 import '../../components/fixtures/yourClubCard.dart';
 import '../../components/layout/auroraCanvas.dart';
@@ -119,6 +120,13 @@ class FixturesScreen extends StatelessWidget {
                   )
                 else ...[
                   if (user?.clubId != null) _yourClub(context, league, user!.clubId!, user.isClubManager),
+                  if (user != null && user.isOrganizer && user.clubId == null)
+                    LeagueControlCard(
+                      live: league.liveMatches,
+                      next: league.nextMatch,
+                      postponedCount: league.fixtures.where((match) => match.status == 'postponed').length,
+                      onOpen: (match) => _open(context, match),
+                    ),
                   _StatGrid(league: league),
                   if (featured != null) FeaturedMatchCard(match: featured, onTap: () => _open(context, featured)),
                   SectionCard(
