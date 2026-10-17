@@ -1,6 +1,6 @@
 // Roster persistence: scenario setup, serialized transfers with audit trail, and as-of history
 import { PoolClient } from "pg";
-import { withTransaction } from "../config/db";
+import { pool, withTransaction } from "../config/db";
 import { ApiError } from "../middleware/errorHandler";
 import { AuditEntry, RosterLeague, RosterPlayer, RosterSquad } from "../models/rosterModel";
 import { RosterSetupRequest, TransferRequest } from "../validators/rosterValidator";
@@ -113,6 +113,22 @@ function transferKey(request: TransferRequest): string {
   return canonicalJson(rest);
 }
 
+export async function missingRosterReference(request: TransferRequest): Promise<string | null> {
+  const league = await pool.query("SELECT 1 FROM roster_leagues WHERE league_id = $1", [request.league_id]);
+  if (league.rowCount === 0) return "LEAGUE_NOT_FOUND";
+  const player = await pool.query("SELECT 1 FROM roster_players WHERE player_id = $1 AND league_id = $2", [request.player_id, request.league_id]);
+  if (player.rowCount === 0) return "PLAYER_NOT_FOUND";
+  const squadIds = [request.from_squad_id, request.type === "release" ? null : request.to_squad_id].filter((id): id is string => !!id);
+  const squads = await pool.query("SELECT count(*)::int AS total FROM roster_squads WHERE squad_id = ANY($1)", [squadIds]);
+  return squads.rows[0].total === new Set(squadIds).size ? null : "SQUAD_NOT_FOUND";
+}
+
+export async function findTransferReplay(request: TransferRequest): Promise<"identical" | "different" | null> {
+  const stored = await pool.query("SELECT request_key FROM roster_requests WHERE request_id = $1", [request.request_id]);
+  if (stored.rowCount === 0) return null;
+  return stored.rows[0].request_key === transferKey(request) ? "identical" : "different";
+}
+
 export async function transferPlayer(request: TransferRequest): Promise<TransferResult> {
   return withTransaction(async (client) => {
     await lockRoster(client);
@@ -185,8 +201,8 @@ async function playerAuditEntries(client: PoolClient, playerId: string): Promise
   return rows.rows.map((row) => row.entry as AuditEntry);
 }
 
-export async function playerVersion(client: PoolClient, playerId: string): Promise<number> {
-  const result = await client.query("SELECT count(*)::int AS total FROM roster_audit WHERE player_id = $1", [playerId]);
+export async function playerVersion(playerId: string): Promise<number> {
+  const result = await pool.query("SELECT count(*)::int AS total FROM roster_audit WHERE player_id = $1", [playerId]);
   return result.rows[0].total;
 }
 

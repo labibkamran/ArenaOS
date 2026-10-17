@@ -166,6 +166,13 @@ export async function appendEvent(request: EventRequest, rawPayload: Record<stri
   }
 }
 
+export async function findEventReplay(request: EventRequest, rawPayload: Record<string, unknown>): Promise<"identical" | "different" | null> {
+  const existing = await pool.query("SELECT request_key FROM match_events WHERE event_id = $1", [request.event_id]);
+  if (existing.rowCount === 0) return null;
+  const requestKey = canonicalJson({ match_id: request.match_id, type: request.type, payload: rawPayload });
+  return existing.rows[0].request_key === requestKey ? "identical" : "different";
+}
+
 export async function matchVersion(db: Queryable, matchId: string): Promise<number> {
   const result = await db.query("SELECT count(*)::int AS version FROM match_events WHERE match_id = $1", [matchId]);
   return result.rows[0].version as number;

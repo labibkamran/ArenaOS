@@ -136,6 +136,13 @@ CREATE TABLE IF NOT EXISTS roster_requests (
   response JSONB NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS offline_actions (
+  device_id TEXT NOT NULL,
+  action_id TEXT NOT NULL,
+  result JSONB NOT NULL,
+  PRIMARY KEY (device_id, action_id)
+);
+
 CREATE TABLE IF NOT EXISTS app_state (
   key TEXT PRIMARY KEY,
   value JSONB NOT NULL
@@ -143,6 +150,7 @@ CREATE TABLE IF NOT EXISTS app_state (
 `;
 
 export const resetTables = [
+  "offline_actions",
   "roster_requests",
   "roster_audit",
   "roster_players",
