@@ -6,6 +6,7 @@ import '../../components/shared/noticeBanner.dart';
 import '../../components/store/productCard.dart';
 import '../../state/appScope.dart';
 import 'cartScreen.dart';
+import 'ordersScreen.dart';
 import 'productScreen.dart';
 
 class StoreScreen extends StatefulWidget {
@@ -40,6 +41,15 @@ class _StoreScreenState extends State<StoreScreen> {
           child: ListView(
             padding: const EdgeInsets.only(top: 8, bottom: 96),
             children: [
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.receipt_long),
+                  title: const Text('Orders'),
+                  subtitle: const Text('Track your purchases and their delivery status'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const OrdersScreen())),
+                ),
+              ),
               if (store.fromCache) const NoticeBanner(message: 'You are offline. Browsing is available; checkout needs a connection.'),
               if (store.errorMessage != null)
                 MessageView(icon: Icons.wifi_off, title: 'Could not load the store', message: store.errorMessage, actionLabel: 'Retry', onAction: store.load)

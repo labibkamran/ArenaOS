@@ -1,6 +1,7 @@
 // Store owner: catalogue, cart, mock-gateway checkout with duplicate-tap protection, and the latest receipt
 import 'package:flutter/foundation.dart';
 
+import '../../models/orderModel.dart';
 import '../../models/productModel.dart';
 import '../../services/api/apiClient.dart';
 import '../../services/store/storeService.dart';
@@ -103,4 +104,41 @@ class StoreController extends ChangeNotifier {
   }
 
   Future<String> saveReceipt(OrderReceipt receipt) => _store.saveReceiptPdf(receipt);
+
+  List<OrderSummary> orders = [];
+  bool isLoadingOrders = false;
+  bool ordersFromCache = false;
+  String? ordersError;
+  String? updatingOrderId;
+
+  Future<void> loadOrders() async {
+    isLoadingOrders = true;
+    ordersError = null;
+    notifyListeners();
+    try {
+      final loaded = await _store.fetchOrders();
+      orders = loaded.value;
+      ordersFromCache = loaded.fromCache;
+    } catch (error) {
+      ordersError = describeError(error);
+    }
+    isLoadingOrders = false;
+    notifyListeners();
+  }
+
+  Future<String?> updateOrder(OrderSummary order, String status) async {
+    if (updatingOrderId != null) return null;
+    updatingOrderId = order.orderId;
+    notifyListeners();
+    try {
+      await _store.changeOrderStatus(order.orderId, status);
+      await loadOrders();
+      return null;
+    } catch (error) {
+      return describeError(error);
+    } finally {
+      updatingOrderId = null;
+      notifyListeners();
+    }
+  }
 }

@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../../models/orderModel.dart';
 import '../../models/productModel.dart';
 import '../api/apiClient.dart';
 
@@ -35,6 +36,13 @@ class StoreService {
     });
     return OrderReceipt.fromJson(body);
   }
+
+  Future<Loaded<List<OrderSummary>>> fetchOrders() async {
+    final result = await _api.getWithCache('/api/v1/orders');
+    return Loaded([for (final item in result.data['orders'] as List) OrderSummary.fromJson(item as Map<String, dynamic>)], fromCache: result.fromCache);
+  }
+
+  Future<void> changeOrderStatus(String orderId, String status) => _api.post('/api/v1/orders/$orderId/status', {'status': status});
 
   Future<String> saveReceiptPdf(OrderReceipt receipt) async {
     final directory = await getExternalStorageDirectory() ?? await getApplicationDocumentsDirectory();
