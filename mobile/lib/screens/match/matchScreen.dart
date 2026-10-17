@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../components/layout/appTopBar.dart';
 import '../../components/match/eventTimeline.dart';
 import '../../components/match/pinnedProductCard.dart';
+import '../../components/layout/auroraCanvas.dart';
 import '../../components/match/matchHero.dart';
 import '../../components/shared/sectionCard.dart';
 import '../../components/match/scoringPanel.dart';
@@ -151,15 +152,7 @@ class _MatchScreenState extends State<MatchScreen> {
           }
           final summary = detail.summary;
           final pending = controller.pendingForMatch;
-          return DecoratedBox(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [AppColors.steel, Color(0xFF8394AE), AppColors.canvas],
-                stops: [0, 0.45, 1],
-              ),
-            ),
+          return AuroraCanvas(
             child: RefreshIndicator(
               onRefresh: controller.load,
               child: ListView(

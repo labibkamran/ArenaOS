@@ -23,6 +23,7 @@ class AppColors {
   static const Color onGlassMuted = Color(0xD9FFFFFF);
   static const Color onGlassError = Color(0xFFFECACA);
   static const Color muted = Color(0xFF5B6475);
+  static const Color inkSoft = Color(0xCC111827);
   static const Color divider = Color(0xFFDDE3EA);
   static const Color fallbackBrand = Color(0xFF1E5AA8);
   static const Color danger = Color(0xFFB4161B);
@@ -43,11 +44,28 @@ class AppGlass {
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          stops: [0, 0.45, 1],
-          colors: [Color(0xF2FFFFFF), Color(0xDBFFFFFF), Color(0xEBFFFFFF)],
+          stops: [0, 0.4, 1],
+          colors: [Color(0xC7FFFFFF), Color(0x9EFFFFFF), Color(0xB3FFFFFF)],
         ),
-        border: Border.all(color: Colors.white, width: 1.2),
-        boxShadow: AppShadows.card,
+        border: Border.all(color: const Color(0xCCFFFFFF), width: 1.2),
+        boxShadow: const [
+          BoxShadow(color: Color(0x1F0F172A), blurRadius: 30, offset: Offset(0, 12)),
+          BoxShadow(color: Color(0x14FFFFFF), blurRadius: 1, spreadRadius: -1, offset: Offset(0, -1)),
+        ],
+      );
+
+  static ThemeData content(ThemeData base) => base.copyWith(
+        textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(foregroundColor: AppColors.night, textStyle: const TextStyle(fontWeight: FontWeight.w700))),
+        outlinedButtonTheme: OutlinedButtonThemeData(
+          style: OutlinedButton.styleFrom(
+            foregroundColor: AppColors.night,
+            backgroundColor: const Color(0x80FFFFFF),
+            side: const BorderSide(color: Color(0xCCFFFFFF)),
+            minimumSize: const Size(AppSpacing.minTouch, AppSpacing.minTouch),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppSpacing.radiusSm)),
+            textStyle: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+        ),
       );
 }
 
@@ -163,7 +181,7 @@ ThemeData buildAppTheme(Color brand) {
       ),
     ),
     cardTheme: CardThemeData(
-      color: const Color(0xE6FFFFFF),
+      color: const Color(0xC7FFFFFF),
       elevation: 0,
       margin: const EdgeInsets.symmetric(
         horizontal: AppSpacing.md,

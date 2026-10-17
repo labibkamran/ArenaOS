@@ -1,23 +1,23 @@
-// Bento stat tile: small label with icon, large bold number and an optional mini visual underneath
+// Glass bento stat tile: label with icon, large bold number, caption and a fixed-height visual slot so tiles align
 import 'package:flutter/material.dart';
 
 import '../../theme/appTheme.dart';
 
 class StatTile extends StatelessWidget {
-  const StatTile({super.key, required this.label, required this.value, required this.icon, this.caption, this.visual});
+  const StatTile({super.key, required this.label, required this.value, required this.icon, required this.caption, required this.visual});
 
   final String label;
   final String value;
   final IconData icon;
-  final String? caption;
-  final Widget? visual;
+  final String caption;
+  final Widget visual;
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     return Semantics(
       container: true,
-      label: '$label: $value${caption == null ? '' : ', $caption'}',
+      label: '$label: $value, $caption',
       excludeSemantics: true,
       child: Container(
         padding: const EdgeInsets.all(AppSpacing.md),
@@ -26,16 +26,16 @@ class StatTile extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(children: [
-              Expanded(child: Text(label, style: textTheme.titleSmall)),
+              Expanded(child: Text(label, style: textTheme.titleSmall?.copyWith(color: AppColors.ink))),
               Icon(icon, size: 20, color: AppColors.ink),
             ]),
             const SizedBox(height: AppSpacing.sm),
-            Text(value, style: textTheme.displaySmall?.copyWith(fontSize: 34, height: 1)),
-            if (caption != null) ...[
-              const SizedBox(height: 4),
-              Text(caption!, maxLines: 1, overflow: TextOverflow.ellipsis, style: textTheme.bodySmall),
-            ],
-            if (visual != null) ...[const SizedBox(height: AppSpacing.sm), visual!],
+            Text(value, style: textTheme.displaySmall?.copyWith(fontSize: 34, height: 1, color: AppColors.ink)),
+            const SizedBox(height: 4),
+            Text(caption, maxLines: 1, overflow: TextOverflow.ellipsis, style: textTheme.bodySmall?.copyWith(color: AppColors.inkSoft)),
+            const Spacer(),
+            const SizedBox(height: AppSpacing.sm),
+            SizedBox(height: 14, child: visual),
           ],
         ),
       ),
@@ -52,14 +52,11 @@ class StripedProgress extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ClipRRect(
-      borderRadius: BorderRadius.circular(6),
-      child: SizedBox(
-        height: 10,
-        child: Stack(children: [
-          const Positioned.fill(child: ColoredBox(color: AppColors.cardMuted)),
-          FractionallySizedBox(widthFactor: fraction.clamp(0, 1), child: ColoredBox(color: color)),
-        ]),
-      ),
+      borderRadius: BorderRadius.circular(7),
+      child: Stack(children: [
+        Positioned.fill(child: ColoredBox(color: color.withValues(alpha: 0.16))),
+        FractionallySizedBox(widthFactor: fraction.clamp(0, 1), heightFactor: 1, child: ColoredBox(color: color)),
+      ]),
     );
   }
 }
@@ -72,22 +69,19 @@ class MiniBars extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final peak = values.fold<num>(1, (max, value) => value > max ? value : max);
-    return SizedBox(
-      height: 28,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          for (final value in values)
-            Expanded(
-              child: Container(
-                margin: const EdgeInsets.symmetric(horizontal: 1.5),
-                height: 4 + 24 * (value / peak),
-                decoration: BoxDecoration(color: color.withValues(alpha: 0.85), borderRadius: BorderRadius.circular(2)),
-              ),
-            ),
-        ],
-      ),
+    final shown = values.length > 12 ? values.sublist(values.length - 12) : values;
+    final peak = shown.fold<num>(1, (max, value) => value > max ? value : max);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        for (final value in shown)
+          Container(
+            width: 8,
+            margin: const EdgeInsets.only(right: 4),
+            height: 3 + 11 * (value / peak),
+            decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(2)),
+          ),
+      ],
     );
   }
 }

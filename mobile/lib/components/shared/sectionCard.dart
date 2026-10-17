@@ -28,12 +28,12 @@ class SectionCard extends StatelessWidget {
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Semantics(header: true, child: Text(title, style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
-                  Text(subtitle, style: textTheme.bodySmall),
+                  Text(subtitle, style: textTheme.bodySmall?.copyWith(color: AppColors.inkSoft)),
                 ]),
               ),
             ]),
           ),
-          child,
+          Theme(data: AppGlass.content(Theme.of(context)), child: child),
         ],
       ),
     );

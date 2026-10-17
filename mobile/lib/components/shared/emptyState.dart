@@ -31,7 +31,7 @@ class EmptyState extends StatelessWidget {
           const SizedBox(height: AppSpacing.md),
           Text(title, textAlign: TextAlign.center, style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
           const SizedBox(height: AppSpacing.xs),
-          Text(message, textAlign: TextAlign.center, style: textTheme.bodyMedium?.copyWith(color: AppColors.muted)),
+          Text(message, textAlign: TextAlign.center, style: textTheme.bodyMedium?.copyWith(color: AppColors.inkSoft)),
           if (actionLabel != null && onAction != null) ...[
             const SizedBox(height: AppSpacing.md),
             OutlinedButton.icon(onPressed: onAction, icon: const Icon(Icons.refresh), label: Text(actionLabel!)),

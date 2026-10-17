@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import '../../components/fixtures/featuredMatchCard.dart';
 import '../../components/fixtures/fixturesHero.dart';
 import '../../components/fixtures/matchCard.dart';
+import '../../components/layout/auroraCanvas.dart';
+import '../../components/layout/syncStatusChip.dart';
 import '../../components/shared/emptyState.dart';
 import '../../components/shared/messageView.dart';
 import '../../components/shared/noticeBanner.dart';
@@ -25,15 +27,7 @@ class FixturesScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final deps = AppScope.of(context);
     final league = deps.league;
-    return DecoratedBox(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [AppColors.steel, Color(0xFF8394AE), AppColors.canvas],
-          stops: [0, 0.45, 1],
-        ),
-      ),
+    return AuroraCanvas(
       child: ListenableBuilder(
         listenable: league,
         builder: (context, _) {
@@ -65,10 +59,20 @@ class FixturesScreen extends StatelessWidget {
                   child: TextField(
                     onChanged: league.setQuery,
                     textInputAction: TextInputAction.search,
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       hintText: 'Search a team or venue',
                       labelText: 'Search fixtures',
-                      prefixIcon: Icon(Icons.search),
+                      prefixIcon: const Icon(Icons.search, color: AppColors.ink),
+                      fillColor: Colors.white.withValues(alpha: 0.62),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(AppSpacing.radius),
+                        borderSide: const BorderSide(color: Color(0xCCFFFFFF), width: 1.2),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(AppSpacing.radius),
+                        borderSide: const BorderSide(color: AppColors.night, width: 2),
+                      ),
+                      labelStyle: const TextStyle(color: AppColors.inkSoft),
                     ),
                   ),
                 ),
@@ -136,46 +140,54 @@ class _StatGrid extends StatelessWidget {
     final scoredPerMatch = [
       for (final match in league.fixtures.where((match) => !match.isUpcoming)) match.home.score + match.away.score,
     ];
+    final brand = Theme.of(context).colorScheme.primary;
     final tiles = [
       StatTile(
         label: 'Played',
         value: '${league.playedCount}/$total',
         icon: Icons.flag_outlined,
         caption: 'matches completed',
-        visual: StripedProgress(fraction: total == 0 ? 0 : league.playedCount / total, color: Theme.of(context).colorScheme.primary),
+        visual: StripedProgress(fraction: total == 0 ? 0 : league.playedCount / total, color: brand),
       ),
       StatTile(
         label: 'Live now',
         value: '${league.liveMatches.length}',
         icon: Icons.sensors,
         caption: league.liveMatches.isEmpty ? 'no match in play' : 'in play right now',
+        visual: Row(children: [
+          if (league.liveMatches.isNotEmpty)
+            const StatusDot(light: Color(0xFFFF7070), deep: Color(0xFFB00000), size: 14)
+          else
+            const StatusDot(light: Color(0xFFE5E7EB), deep: Color(0xFF9CA3AF), size: 14),
+        ]),
       ),
       StatTile(
         label: 'Upcoming',
         value: '${league.upcomingCount}',
         icon: Icons.schedule,
         caption: next == null ? 'none scheduled' : 'next on ${next.day}/${next.month}',
+        visual: StripedProgress(fraction: total == 0 ? 0 : league.upcomingCount / total, color: AppColors.warning),
       ),
       StatTile(
         label: 'Scored',
         value: '${league.totalScored}',
         icon: Icons.sports_score,
-        caption: 'across played matches',
-        visual: scoredPerMatch.isEmpty ? null : MiniBars(values: scoredPerMatch, color: AppColors.danger),
+        caption: 'in played games',
+        visual: MiniBars(values: scoredPerMatch, color: AppColors.danger),
       ),
     ];
     return Column(children: [
-      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      SizedBox(height: 168, child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Expanded(child: tiles[0]),
         const SizedBox(width: AppSpacing.sm),
         Expanded(child: tiles[1]),
-      ]),
+      ])),
       const SizedBox(height: AppSpacing.sm),
-      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      SizedBox(height: 168, child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Expanded(child: tiles[2]),
         const SizedBox(width: AppSpacing.sm),
         Expanded(child: tiles[3]),
-      ]),
+      ])),
     ]);
   }
 }
