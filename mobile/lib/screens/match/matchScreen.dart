@@ -73,7 +73,6 @@ class _MatchScreenState extends State<MatchScreen> {
       ),
     );
     if (confirmed == true) await controller.correctEvent(event, reason.text.trim().isEmpty ? 'Correction' : reason.text.trim());
-    reason.dispose();
   }
 
   Future<void> _statusAction(MatchController controller, String type) async {
@@ -126,7 +125,6 @@ class _MatchScreenState extends State<MatchScreen> {
       }
       _showQueued('Match status update sent.');
     }
-    input.dispose();
   }
 
   void _showQueued(String text) {
