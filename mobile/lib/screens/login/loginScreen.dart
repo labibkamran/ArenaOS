@@ -1,89 +1,120 @@
-// Sign-in screen: email + password with inline errors and a link to server settings
+// Sign-in screen: full-bleed photo, wordmark, liquid-glass login card in the thumb zone and server settings access
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
-import '../../components/shared/noticeBanner.dart';
-import '../../components/shared/primaryButton.dart';
+import '../../components/layout/photoBackdrop.dart';
+import '../../components/login/loginForm.dart';
+import '../../components/shared/glassSurface.dart';
 import '../../state/appScope.dart';
 import '../../theme/appTheme.dart';
 import '../settings/settingsScreen.dart';
 
-class LoginScreen extends StatefulWidget {
+class LoginScreen extends StatelessWidget {
   const LoginScreen({super.key});
-
-  @override
-  State<LoginScreen> createState() => _LoginScreenState();
-}
-
-class _LoginScreenState extends State<LoginScreen> {
-  final _email = TextEditingController();
-  final _password = TextEditingController();
-  bool _hidePassword = true;
-
-  @override
-  void dispose() {
-    _email.dispose();
-    _password.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
     final auth = AppScope.of(context).auth;
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Sign in'),
-        actions: [
-          IconButton(
-            tooltip: 'Server settings',
-            icon: const Icon(Icons.settings),
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsScreen())),
-          ),
-        ],
-      ),
-      body: ListenableBuilder(
-        listenable: auth,
-        builder: (context, _) => AutofillGroup(
-          child: ListView(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            children: [
-              Text('NaSCon League', style: Theme.of(context).textTheme.headlineMedium),
-              const SizedBox(height: AppSpacing.xs),
-              const Text('Fixtures, standings, club rosters and the club store.'),
-              const SizedBox(height: AppSpacing.lg),
-              TextField(
-                controller: _email,
-                keyboardType: TextInputType.emailAddress,
-                autofillHints: const [AutofillHints.email],
-                textInputAction: TextInputAction.next,
-                decoration: const InputDecoration(labelText: 'Email', hintText: 'name@nascon.test'),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              TextField(
-                controller: _password,
-                obscureText: _hidePassword,
-                autofillHints: const [AutofillHints.password],
-                textInputAction: TextInputAction.done,
-                onSubmitted: (_) => auth.signIn(_email.text, _password.text),
-                decoration: InputDecoration(
-                  labelText: 'Password',
-                  suffixIcon: IconButton(
-                    tooltip: _hidePassword ? 'Show password' : 'Hide password',
-                    icon: Icon(_hidePassword ? Icons.visibility : Icons.visibility_off),
-                    onPressed: () => setState(() => _hidePassword = !_hidePassword),
+    final reduceMotion = MediaQuery.of(context).disableAnimations;
+    final display = Theme.of(context).textTheme.displaySmall;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: AppColors.steel,
+        body: PhotoBackdrop(
+          asset: 'assets/images/login_bg.jpg',
+          child: SafeArea(
+            child: LayoutBuilder(
+              builder: (context, constraints) => SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.md,
+                  AppSpacing.sm,
+                  AppSpacing.md,
+                  AppSpacing.lg,
+                ),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minHeight:
+                        constraints.maxHeight - AppSpacing.sm - AppSpacing.lg,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: IconButton(
+                              tooltip: 'Server settings',
+                              color: Colors.white,
+                              iconSize: 26,
+                              icon: const Icon(Icons.settings_outlined),
+                              onPressed: () => Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => const SettingsScreen(),
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.lg),
+                          Semantics(
+                            header: true,
+                            child: Text(
+                              'NaSCon\nLeague',
+                              style: display?.copyWith(
+                                color: Colors.white,
+                                fontSize: 40,
+                                height: 1.05,
+                                letterSpacing: -1,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.sm),
+                          Text(
+                            'Fixtures, live scores, standings and your club store in one place.',
+                            style: Theme.of(context).textTheme.titleMedium
+                                ?.copyWith(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w500,
+                                  height: 1.4,
+                                ),
+                          ),
+                          const SizedBox(height: AppSpacing.xl),
+                        ],
+                      ),
+                      TweenAnimationBuilder<double>(
+                        tween: Tween(begin: reduceMotion ? 1 : 0, end: 1),
+                        duration: const Duration(milliseconds: 260),
+                        curve: Curves.easeOutCubic,
+                        builder: (context, value, child) => Opacity(
+                          opacity: value,
+                          child: Transform.translate(
+                            offset: Offset(0, 24 * (1 - value)),
+                            child: child,
+                          ),
+                        ),
+                        child: ListenableBuilder(
+                          listenable: auth,
+                          builder: (context, _) => GlassSurface(
+                            child: LoginForm(
+                              isBusy: auth.isBusy,
+                              serverUrl: auth.serverUrl,
+                              errorMessage: auth.errorMessage,
+                              emailProblem: auth.emailProblem,
+                              passwordProblem: auth.passwordProblem,
+                              onEdited: auth.clearError,
+                              onSubmit: auth.signIn,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
-              if (auth.errorMessage != null) NoticeBanner(message: auth.errorMessage!, kind: NoticeKind.error),
-              const SizedBox(height: AppSpacing.lg),
-              PrimaryButton(
-                label: 'Sign in',
-                icon: Icons.login,
-                isBusy: auth.isBusy,
-                onPressed: () => auth.signIn(_email.text, _password.text),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              Text('Server: ${auth.serverUrl}', style: Theme.of(context).textTheme.bodySmall),
-            ],
+            ),
           ),
         ),
       ),

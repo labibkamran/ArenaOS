@@ -6,10 +6,16 @@ import '../../theme/appTheme.dart';
 enum NoticeKind { info, error, success }
 
 class NoticeBanner extends StatelessWidget {
-  const NoticeBanner({super.key, required this.message, this.kind = NoticeKind.info});
+  const NoticeBanner({
+    super.key,
+    required this.message,
+    this.kind = NoticeKind.info,
+    this.margin = const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm),
+  });
 
   final String message;
   final NoticeKind kind;
+  final EdgeInsetsGeometry margin;
 
   @override
   Widget build(BuildContext context) {
@@ -23,9 +29,9 @@ class NoticeBanner extends StatelessWidget {
       liveRegion: true,
       child: Container(
         width: double.infinity,
-        margin: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm),
+        margin: margin,
         padding: const EdgeInsets.all(AppSpacing.md),
-        decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(AppSpacing.radius)),
+        decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(AppSpacing.radiusSm)),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

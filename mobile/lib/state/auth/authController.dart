@@ -39,6 +39,21 @@ class AuthController extends ChangeNotifier {
     notifyListeners();
   }
 
+  String? emailProblem(String email) {
+    final value = email.trim();
+    if (value.isEmpty) return 'Enter your email address.';
+    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(value)) return 'Enter a full email, like name@nascon.test.';
+    return null;
+  }
+
+  String? passwordProblem(String password) => password.isEmpty ? 'Enter your password.' : null;
+
+  void clearError() {
+    if (errorMessage == null) return;
+    errorMessage = null;
+    notifyListeners();
+  }
+
   Future<bool> signIn(String email, String password) async {
     isBusy = true;
     errorMessage = null;
