@@ -74,6 +74,59 @@ class _MatchScreenState extends State<MatchScreen> {
     reason.dispose();
   }
 
+  Future<void> _statusAction(MatchController controller, String type) async {
+    final isReschedule = type == 'match_reschedule';
+    final input = TextEditingController(text: isReschedule ? '' : 'Weather');
+    String? error;
+    final label = type.replaceFirst('match_', '');
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: Text(isReschedule ? 'Reschedule match' : '${label[0].toUpperCase()}${label.substring(1)} match?'),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text(isReschedule
+                ? 'Enter the new kick-off in your local time. Clashes with other fixtures are checked by the server.'
+                : 'Fans and the standings will see this status immediately.'),
+            const SizedBox(height: AppSpacing.md),
+            TextField(
+              controller: input,
+              keyboardType: isReschedule ? TextInputType.datetime : TextInputType.text,
+              decoration: InputDecoration(
+                labelText: isReschedule ? 'New kick-off' : 'Reason',
+                helperText: isReschedule ? 'Format YYYY-MM-DD HH:MM' : null,
+                errorText: error,
+              ),
+            ),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Back')),
+            FilledButton(
+              onPressed: () {
+                final problem = isReschedule ? controller.validateKickoff(input.text) : (input.text.trim().isEmpty ? 'Add a reason' : null);
+                if (problem != null) {
+                  setDialogState(() => error = problem);
+                  return;
+                }
+                Navigator.pop(context, true);
+              },
+              child: const Text('Confirm'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (confirmed == true) {
+      if (isReschedule) {
+        await controller.reschedule(input.text);
+      } else {
+        await controller.changeStatus(type, input.text.trim());
+      }
+      _showQueued('Match status update sent.');
+    }
+    input.dispose();
+  }
+
   void _showQueued(String text) {
     final online = AppScope.of(context).sync.isOnline;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -124,6 +177,7 @@ class _MatchScreenState extends State<MatchScreen> {
                       _showQueued('Kick-off recorded.');
                     },
                     onEnd: () => _confirmEnd(controller),
+                    onStatusAction: (type) => _statusAction(controller, type),
                     onScore: (isHome, type) async {
                       await controller.recordScore(isHome ? summary.home.teamId : summary.away.teamId, type);
                       _showQueued('${type.replaceAll('_', ' ')} recorded for ${isHome ? summary.home.name : summary.away.name}.');

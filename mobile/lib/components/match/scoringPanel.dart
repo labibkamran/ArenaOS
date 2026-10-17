@@ -13,6 +13,7 @@ class ScoringPanel extends StatelessWidget {
     required this.onScore,
     required this.onStart,
     required this.onEnd,
+    required this.onStatusAction,
   });
 
   final String status;
@@ -22,6 +23,13 @@ class ScoringPanel extends StatelessWidget {
   final void Function(bool isHome, String eventType) onScore;
   final VoidCallback onStart;
   final VoidCallback onEnd;
+  final ValueChanged<String> onStatusAction;
+
+  static const _statusActions = {
+    'upcoming': [('match_postpone', 'Postpone', Icons.update), ('match_cancel', 'Cancel', Icons.cancel_outlined)],
+    'in_progress': [('match_postpone', 'Postpone', Icons.update), ('match_abandon', 'Abandon', Icons.block)],
+    'postponed': [('match_reschedule', 'Reschedule', Icons.event), ('match_cancel', 'Cancel', Icons.cancel_outlined)],
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -51,6 +59,18 @@ class ScoringPanel extends StatelessWidget {
               OutlinedButton.icon(onPressed: onEnd, icon: const Icon(Icons.flag), label: const Text('End match')),
             ],
             if (status == 'completed') const Text('This match is finished. You can still correct events in the timeline.'),
+            if (status == 'abandoned' || status == 'cancelled') Text('This match is $status. No further changes are possible.'),
+            if (_statusActions[status] != null) ...[
+              const Divider(height: AppSpacing.lg),
+              Text('Match status', style: theme.textTheme.labelLarge),
+              Wrap(
+                spacing: AppSpacing.sm,
+                children: [
+                  for (final (type, label, icon) in _statusActions[status]!)
+                    OutlinedButton.icon(onPressed: () => onStatusAction(type), icon: Icon(icon), label: Text(label)),
+                ],
+              ),
+            ],
           ],
         ),
       ),

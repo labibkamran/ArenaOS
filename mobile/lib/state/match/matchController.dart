@@ -95,6 +95,22 @@ class MatchController extends ChangeNotifier {
 
   Future<void> endMatch() => _queueEvent('match_end', {}, 'End match');
 
+  Future<void> changeStatus(String type, String reason) =>
+      _queueEvent(type, {'reason': reason}, '${type.replaceFirst('match_', '').replaceAll('_', ' ')} match: $reason');
+
+  String? validateKickoff(String value) {
+    final parsed = DateTime.tryParse(value.trim().replaceFirst(' ', 'T'));
+    if (parsed == null) return 'Use the format YYYY-MM-DD HH:MM';
+    if (parsed.isBefore(DateTime.now())) return 'Choose a time in the future';
+    return null;
+  }
+
+  Future<void> reschedule(String localDateTime) {
+    final utc = DateTime.parse(localDateTime.trim().replaceFirst(' ', 'T')).toUtc();
+    final iso = '${utc.toIso8601String().split('.').first}Z';
+    return _queueEvent('match_reschedule', {'scheduled_at': iso}, 'Reschedule to ${localDateTime.trim()}');
+  }
+
   Future<void> correctEvent(MatchEvent event, String reason) => _queueEvent(
         'compensation',
         {'compensates': event.eventId, 'reason': reason},

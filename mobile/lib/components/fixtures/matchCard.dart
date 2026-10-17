@@ -16,6 +16,9 @@ String formatKickoff(DateTime? time) {
 StatusLabel matchStatusLabel(String status) => switch (status) {
       'in_progress' => const StatusLabel(text: 'Live', icon: Icons.sensors, color: AppColors.danger),
       'completed' => const StatusLabel(text: 'Full time', icon: Icons.flag, color: AppColors.success),
+      'postponed' => const StatusLabel(text: 'Postponed', icon: Icons.update, color: AppColors.warning),
+      'abandoned' => const StatusLabel(text: 'Abandoned', icon: Icons.block, color: AppColors.danger),
+      'cancelled' => const StatusLabel(text: 'Cancelled', icon: Icons.cancel_outlined, color: AppColors.danger),
       _ => const StatusLabel(text: 'Upcoming', icon: Icons.schedule, color: AppColors.warning),
     };
 

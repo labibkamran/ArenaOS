@@ -25,6 +25,7 @@ const Map<String, String> _messages = {
   'PLAYER_ON_LOAN': 'The player is on loan and cannot be moved until the loan ends.',
   'MIN_POSITION_VIOLATION': 'The squad would fall below the minimum players needed for that position.',
   'CROSS_TENANT_TRANSFER': 'Players can only move between squads of the same organisation.',
+  'SCHEDULE_CONFLICT': 'That time clashes with another fixture (venue, team, player or rest period). Pick another slot.',
   'MATCH_NOT_FOUND': 'That match no longer exists.',
   'PLAYER_NOT_FOUND': 'That player no longer exists.',
   'SQUAD_NOT_FOUND': 'That squad no longer exists.',
