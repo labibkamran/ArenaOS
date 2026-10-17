@@ -9,7 +9,6 @@ class LoginForm extends StatefulWidget {
   const LoginForm({
     super.key,
     required this.isBusy,
-    required this.serverUrl,
     required this.errorMessage,
     required this.emailProblem,
     required this.passwordProblem,
@@ -18,7 +17,6 @@ class LoginForm extends StatefulWidget {
   });
 
   final bool isBusy;
-  final String serverUrl;
   final String? errorMessage;
   final String? Function(String email) emailProblem;
   final String? Function(String password) passwordProblem;
@@ -143,26 +141,6 @@ class _LoginFormState extends State<LoginForm> {
             label: widget.isBusy ? 'Signing in…' : 'Sign in',
             isBusy: widget.isBusy,
             onPressed: _submit,
-          ),
-          const SizedBox(height: AppSpacing.md),
-          Row(
-            children: [
-              const Icon(
-                Icons.dns_outlined,
-                size: 18,
-                color: AppColors.onGlassMuted,
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: Text(
-                  'Server ${widget.serverUrl}',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: AppColors.onGlassMuted,
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ],
           ),
         ],
       ),

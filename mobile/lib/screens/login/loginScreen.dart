@@ -109,7 +109,6 @@ class LoginScreen extends StatelessWidget {
                             tone: GlassTone.dark,
                             child: LoginForm(
                               isBusy: auth.isBusy,
-                              serverUrl: auth.serverUrl,
                               errorMessage: auth.errorMessage,
                               emailProblem: auth.emailProblem,
                               passwordProblem: auth.passwordProblem,
