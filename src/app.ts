@@ -2,6 +2,7 @@
 import express from "express";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler";
 import { apiRoutes } from "./routes/apiRoutes";
+import { fixtureRoutes } from "./routes/fixtureRoutes";
 import { leagueRoutes } from "./routes/leagueRoutes";
 import { rbacRoutes } from "./routes/rbacRoutes";
 import { offlineSyncRoutes } from "./routes/offlineSyncRoutes";
@@ -17,6 +18,7 @@ app.use(express.json({ limit: "1mb" }));
 app.use(systemRoutes);
 app.use(scoringRoutes);
 app.use(leagueRoutes);
+app.use(fixtureRoutes);
 app.use(rbacRoutes);
 app.use(storeRoutes);
 app.use(rosterRoutes);
