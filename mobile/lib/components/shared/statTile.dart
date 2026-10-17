@@ -43,6 +43,30 @@ class StatTile extends StatelessWidget {
   }
 }
 
+class StatGrid extends StatelessWidget {
+  const StatGrid({super.key, required this.tiles});
+
+  final List<StatTile> tiles;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget pair(int first) => SizedBox(
+          height: 168,
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Expanded(child: tiles[first]),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(child: tiles[first + 1]),
+          ]),
+        );
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm),
+      child: Column(children: [
+        for (var i = 0; i + 1 < tiles.length; i += 2) ...[if (i > 0) const SizedBox(height: AppSpacing.sm), pair(i)],
+      ]),
+    );
+  }
+}
+
 class StripedProgress extends StatelessWidget {
   const StripedProgress({super.key, required this.fraction, required this.color});
 

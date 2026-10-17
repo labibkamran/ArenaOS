@@ -91,10 +91,7 @@ class FixturesScreen extends StatelessWidget {
                     onAction: league.refresh,
                   )
                 else ...[
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm),
-                    child: _StatGrid(league: league),
-                  ),
+                  _StatGrid(league: league),
                   if (featured != null) FeaturedMatchCard(match: featured, onTap: () => _open(context, featured)),
                   SectionCard(
                     title: 'Schedule',
@@ -177,18 +174,6 @@ class _StatGrid extends StatelessWidget {
         visual: MiniBars(values: scoredPerMatch, color: AppColors.danger),
       ),
     ];
-    return Column(children: [
-      SizedBox(height: 168, child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Expanded(child: tiles[0]),
-        const SizedBox(width: AppSpacing.sm),
-        Expanded(child: tiles[1]),
-      ])),
-      const SizedBox(height: AppSpacing.sm),
-      SizedBox(height: 168, child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Expanded(child: tiles[2]),
-        const SizedBox(width: AppSpacing.sm),
-        Expanded(child: tiles[3]),
-      ])),
-    ]);
+    return StatGrid(tiles: tiles);
   }
 }

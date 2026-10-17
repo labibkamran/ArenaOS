@@ -9,6 +9,7 @@ class StandingRow {
     required this.lost,
     required this.diff,
     required this.points,
+    required this.scored,
     required this.status,
   });
 
@@ -20,6 +21,7 @@ class StandingRow {
   final int lost;
   final num diff;
   final int points;
+  final num scored;
   final String status;
 
   factory StandingRow.fromJson(Map<String, dynamic> json) => StandingRow(
@@ -31,6 +33,7 @@ class StandingRow {
         lost: json['lost'] as int,
         diff: json['diff'] as num,
         points: json['points'] as int,
+        scored: json['scored'] as num,
         status: json['status'] as String,
       );
 }

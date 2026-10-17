@@ -7,8 +7,10 @@ import '../../components/shared/emptyState.dart';
 import '../../components/shared/messageView.dart';
 import '../../components/shared/noticeBanner.dart';
 import '../../components/shared/sectionCard.dart';
+import '../../components/shared/statTile.dart';
 import '../../components/standings/leaderCard.dart';
 import '../../components/standings/standingsTable.dart';
+import '../../models/standingsModel.dart';
 import '../../state/appScope.dart';
 import '../../theme/appTheme.dart';
 
@@ -53,6 +55,7 @@ class StandingsScreen extends StatelessWidget {
                     onAction: league.refresh,
                   )
                 else ...[
+                  _StandingsStats(standings: standings, totalFixtures: league.fixtures.length),
                   LeaderCard(row: standings.rows.first, name: standings.nameOf(standings.rows.first.teamId)),
                   SectionCard(
                     title: 'League table',
@@ -73,5 +76,51 @@ class StandingsScreen extends StatelessWidget {
         },
       ),
     );
+  }
+}
+
+class _StandingsStats extends StatelessWidget {
+  const _StandingsStats({required this.standings, required this.totalFixtures});
+
+  final Standings standings;
+  final int totalFixtures;
+
+  @override
+  Widget build(BuildContext context) {
+    final brand = Theme.of(context).colorScheme.primary;
+    final rows = standings.rows;
+    final played = rows.fold<int>(0, (sum, row) => sum + row.played) ~/ 2;
+    final qualified = rows.where((row) => row.status == 'clinched').length;
+    final scored = rows.fold<num>(0, (sum, row) => sum + row.scored);
+    return StatGrid(tiles: [
+      StatTile(
+        label: 'Teams',
+        value: '${rows.length}',
+        icon: Icons.groups_outlined,
+        caption: 'points by position',
+        visual: MiniBars(values: [for (final row in rows) row.points], color: brand),
+      ),
+      StatTile(
+        label: 'Played',
+        value: '$played/$totalFixtures',
+        icon: Icons.flag_outlined,
+        caption: 'results counted',
+        visual: StripedProgress(fraction: totalFixtures == 0 ? 0 : played / totalFixtures, color: brand),
+      ),
+      StatTile(
+        label: 'Qualified',
+        value: '$qualified/${standings.qualificationSpots}',
+        icon: Icons.verified_outlined,
+        caption: 'playoff places secured',
+        visual: StripedProgress(fraction: standings.qualificationSpots == 0 ? 0 : qualified / standings.qualificationSpots, color: AppColors.success),
+      ),
+      StatTile(
+        label: 'Scored',
+        value: '$scored',
+        icon: Icons.sports_score,
+        caption: 'by all teams',
+        visual: MiniBars(values: [for (final row in rows) row.scored], color: AppColors.danger),
+      ),
+    ]);
   }
 }

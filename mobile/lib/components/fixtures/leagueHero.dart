@@ -44,9 +44,9 @@ class LeagueHero extends StatelessWidget {
         children: [
           Positioned.fill(
             child: Image.asset(
-              'assets/images/login_bg.webp',
+              'assets/images/match_bg.webp',
               fit: BoxFit.cover,
-              alignment: const Alignment(0, -0.35),
+              alignment: const Alignment(0, -0.2),
               excludeFromSemantics: true,
               errorBuilder: (context, error, stackTrace) => const ColoredBox(color: AppColors.steel),
             ),
