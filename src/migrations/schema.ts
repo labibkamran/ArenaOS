@@ -103,6 +103,39 @@ CREATE TABLE IF NOT EXISTS orders (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+CREATE TABLE IF NOT EXISTS roster_leagues (
+  league_id TEXT PRIMARY KEY,
+  config JSONB NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS roster_squads (
+  squad_id TEXT PRIMARY KEY,
+  league_id TEXT NOT NULL,
+  data JSONB NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS roster_players (
+  player_id TEXT PRIMARY KEY,
+  league_id TEXT NOT NULL,
+  initial_squad_id TEXT,
+  data JSONB NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS roster_audit (
+  seq BIGSERIAL PRIMARY KEY,
+  audit_id TEXT NOT NULL UNIQUE,
+  player_id TEXT NOT NULL,
+  league_id TEXT NOT NULL,
+  entry JSONB NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS roster_requests (
+  request_id TEXT PRIMARY KEY,
+  league_id TEXT NOT NULL,
+  request_key TEXT NOT NULL,
+  response JSONB NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS app_state (
   key TEXT PRIMARY KEY,
   value JSONB NOT NULL
@@ -110,6 +143,11 @@ CREATE TABLE IF NOT EXISTS app_state (
 `;
 
 export const resetTables = [
+  "roster_requests",
+  "roster_audit",
+  "roster_players",
+  "roster_squads",
+  "roster_leagues",
   "orders",
   "match_events",
   "matches",
