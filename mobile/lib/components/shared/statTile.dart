@@ -30,7 +30,11 @@ class StatTile extends StatelessWidget {
               Icon(icon, size: 20, color: AppColors.ink),
             ]),
             const SizedBox(height: AppSpacing.sm),
-            Text(value, style: textTheme.displaySmall?.copyWith(fontSize: 34, height: 1, color: AppColors.ink)),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(value, maxLines: 1, style: textTheme.displaySmall?.copyWith(fontSize: 34, height: 1, color: AppColors.ink)),
+            ),
             const SizedBox(height: 4),
             Text(caption, maxLines: 1, overflow: TextOverflow.ellipsis, style: textTheme.bodySmall?.copyWith(color: AppColors.inkSoft)),
             const Spacer(),
