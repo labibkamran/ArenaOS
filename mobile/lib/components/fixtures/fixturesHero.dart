@@ -140,8 +140,30 @@ class _LeagueSwitcher extends StatelessWidget {
       tooltip: 'Switch league',
       initialValue: selectedId,
       onSelected: onChanged,
+      position: PopupMenuPosition.under,
+      offset: const Offset(0, 8),
       itemBuilder: (context) => [
-        for (final league in leagues) PopupMenuItem(value: league.id, child: Text('${league.name} · ${league.detail}')),
+        for (final league in leagues)
+          PopupMenuItem(
+            value: league.id,
+            height: 56,
+            child: Row(children: [
+              Icon(
+                league.id == selectedId ? Icons.check_circle : Icons.circle_outlined,
+                color: league.id == selectedId ? Theme.of(context).colorScheme.primary : AppColors.muted,
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                  Text(league.name, style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink)),
+                  Text(
+                    '${league.detail?[0].toUpperCase() ?? ''}${league.detail?.substring(1) ?? ''}',
+                    style: const TextStyle(color: AppColors.muted, fontSize: 13),
+                  ),
+                ]),
+              ),
+            ]),
+          ),
       ],
       child: Container(
         constraints: const BoxConstraints(minHeight: 40),

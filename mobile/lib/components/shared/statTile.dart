@@ -21,7 +21,7 @@ class StatTile extends StatelessWidget {
       excludeSemantics: true,
       child: Container(
         padding: const EdgeInsets.all(AppSpacing.md),
-        decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(AppSpacing.radius), boxShadow: AppShadows.card),
+        decoration: AppGlass.card(),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

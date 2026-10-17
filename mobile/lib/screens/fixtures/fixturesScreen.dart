@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../components/fixtures/featuredMatchCard.dart';
 import '../../components/fixtures/fixturesHero.dart';
 import '../../components/fixtures/matchCard.dart';
+import '../../components/shared/emptyState.dart';
 import '../../components/shared/messageView.dart';
 import '../../components/shared/noticeBanner.dart';
 import '../../components/shared/sectionCard.dart';
@@ -77,10 +78,12 @@ class FixturesScreen extends StatelessWidget {
                 else if (league.isLoading && league.fixtures.isEmpty)
                   const Padding(padding: EdgeInsets.only(top: 48), child: MessageView.loading(title: 'Loading fixtures…'))
                 else if (league.fixtures.isEmpty)
-                  const SectionCard(
+                  EmptyState(
+                    icon: Icons.event_busy,
                     title: 'No matches yet',
-                    subtitle: 'Fixtures appear here once the organizer schedules them.',
-                    child: SizedBox(height: AppSpacing.md),
+                    message: 'Fixtures for this league appear here once the organizer schedules them.',
+                    actionLabel: 'Refresh',
+                    onAction: league.refresh,
                   )
                 else ...[
                   Padding(
@@ -92,6 +95,18 @@ class FixturesScreen extends StatelessWidget {
                     title: 'Schedule',
                     subtitle: visible.isEmpty ? 'No matches match this filter.' : 'Tap a match for the live score and timeline.',
                     child: Column(children: [
+                      if (visible.isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.all(AppSpacing.lg),
+                          child: Column(children: [
+                            const Icon(Icons.filter_alt_off_outlined, size: 32, color: AppColors.muted),
+                            const SizedBox(height: AppSpacing.sm),
+                            TextButton(
+                              onPressed: () => league.setFilter(FixtureFilter.all),
+                              child: const Text('Show all matches'),
+                            ),
+                          ]),
+                        ),
                       for (var i = 0; i < visible.length; i++) ...[
                         if (i > 0) const Divider(height: 1, indent: AppSpacing.md, endIndent: AppSpacing.md),
                         MatchCard(match: visible[i], emphasize: visible[i].isLive, onTap: () => _open(context, visible[i])),

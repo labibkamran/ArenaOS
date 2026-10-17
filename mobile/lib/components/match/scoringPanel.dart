@@ -34,14 +34,11 @@ class ScoringPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.md),
+    return Padding(
+        padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.sm, AppSpacing.md, AppSpacing.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Scoring entry', style: theme.textTheme.titleMedium),
-            const SizedBox(height: AppSpacing.sm),
             if (status == 'upcoming')
               FilledButton.icon(onPressed: onStart, icon: const Icon(Icons.play_arrow), label: const Text('Start match')),
             if (status == 'in_progress') ...[
@@ -73,7 +70,6 @@ class ScoringPanel extends StatelessWidget {
             ],
           ],
         ),
-      ),
     );
   }
 }

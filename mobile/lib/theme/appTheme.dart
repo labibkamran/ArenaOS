@@ -37,6 +37,20 @@ class AppColors {
   }
 }
 
+class AppGlass {
+  static BoxDecoration card({double radius = AppSpacing.radius}) => BoxDecoration(
+        borderRadius: BorderRadius.circular(radius),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          stops: [0, 0.45, 1],
+          colors: [Color(0xF2FFFFFF), Color(0xDBFFFFFF), Color(0xEBFFFFFF)],
+        ),
+        border: Border.all(color: Colors.white, width: 1.2),
+        boxShadow: AppShadows.card,
+      );
+}
+
 class AppShadows {
   static const List<BoxShadow> card = [
     BoxShadow(color: Color(0x14111827), blurRadius: 24, offset: Offset(0, 8)),
@@ -149,7 +163,7 @@ ThemeData buildAppTheme(Color brand) {
       ),
     ),
     cardTheme: CardThemeData(
-      color: AppColors.card,
+      color: const Color(0xE6FFFFFF),
       elevation: 0,
       margin: const EdgeInsets.symmetric(
         horizontal: AppSpacing.md,
@@ -157,8 +171,17 @@ ThemeData buildAppTheme(Color brand) {
       ),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppSpacing.radius),
+        side: const BorderSide(color: Colors.white, width: 1.2),
       ),
       clipBehavior: Clip.antiAlias,
+    ),
+    popupMenuTheme: PopupMenuThemeData(
+      color: AppColors.card,
+      surfaceTintColor: Colors.transparent,
+      elevation: 8,
+      shadowColor: const Color(0x33111827),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppSpacing.radius)),
+      textStyle: const TextStyle(color: AppColors.ink, fontSize: 15, fontWeight: FontWeight.w600),
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: AppColors.card,

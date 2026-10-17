@@ -4,7 +4,8 @@ import 'package:flutter/material.dart';
 import '../../components/layout/appTopBar.dart';
 import '../../components/match/eventTimeline.dart';
 import '../../components/match/pinnedProductCard.dart';
-import '../../components/match/scoreBoard.dart';
+import '../../components/match/matchHero.dart';
+import '../../components/shared/sectionCard.dart';
 import '../../components/match/scoringPanel.dart';
 import '../../components/shared/messageView.dart';
 import '../../components/shared/noticeBanner.dart';
@@ -150,50 +151,66 @@ class _MatchScreenState extends State<MatchScreen> {
           }
           final summary = detail.summary;
           final pending = controller.pendingForMatch;
-          return RefreshIndicator(
-            onRefresh: controller.load,
-            child: ListView(
-              padding: const EdgeInsets.only(bottom: AppSpacing.lg),
-              children: [
-                if (controller.fromCache) const NoticeBanner(message: 'You are offline. Showing the last saved score.'),
-                ScoreBoard(match: summary, isLiveConnected: controller.isLive),
-                if (pending.isNotEmpty)
-                  NoticeBanner(message: '${pending.length} scoring action(s) pending — they will sync when you are back online.'),
-                if (detail.pinnedProduct != null)
-                  PinnedProductCard(
-                    product: detail.pinnedProduct!,
-                    onShop: () => Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => ProductScreen(productId: detail.pinnedProduct!.productId)),
+          return DecoratedBox(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [AppColors.steel, Color(0xFF8394AE), AppColors.canvas],
+                stops: [0, 0.45, 1],
+              ),
+            ),
+            child: RefreshIndicator(
+              onRefresh: controller.load,
+              child: ListView(
+                padding: const EdgeInsets.only(bottom: AppSpacing.xl),
+                children: [
+                  MatchHero(match: summary, isLiveConnected: controller.isLive),
+                  if (controller.fromCache) const NoticeBanner(message: 'You are offline. Showing the last saved score.'),
+                  if (pending.isNotEmpty)
+                    NoticeBanner(message: '${pending.length} scoring change(s) pending. They sync when you are back online.'),
+                  if (detail.pinnedProduct != null)
+                    PinnedProductCard(
+                      product: detail.pinnedProduct!,
+                      onShop: () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => ProductScreen(productId: detail.pinnedProduct!.productId)),
+                      ),
+                    ),
+                  if (detail.canScore)
+                    SectionCard(
+                      title: 'Scoring entry',
+                      subtitle: 'Changes sync instantly, or queue while offline.',
+                      leading: const Icon(Icons.edit_note),
+                      child: ScoringPanel(
+                        status: summary.status,
+                        homeName: summary.home.name,
+                        awayName: summary.away.name,
+                        eventTypes: detail.scoringEventTypes,
+                        onStart: () async {
+                          await controller.startMatch();
+                          _showQueued('Kick-off recorded.');
+                        },
+                        onEnd: () => _confirmEnd(controller),
+                        onStatusAction: (type) => _statusAction(controller, type),
+                        onScore: (isHome, type) async {
+                          await controller.recordScore(isHome ? summary.home.teamId : summary.away.teamId, type);
+                          _showQueued('${type.replaceAll('_', ' ')} recorded for ${isHome ? summary.home.name : summary.away.name}.');
+                        },
+                      ),
+                    ),
+                  SectionCard(
+                    title: 'Timeline',
+                    subtitle: detail.events.isEmpty ? 'Nothing has happened yet.' : 'Newest first. Corrections keep the original event.',
+                    leading: const Icon(Icons.timeline),
+                    child: EventTimeline(
+                      events: detail.events,
+                      teamName: controller.teamName,
+                      canCorrect: detail.canScore,
+                      onCorrect: (event) => _confirmCorrection(controller, event),
                     ),
                   ),
-                if (detail.canScore)
-                  ScoringPanel(
-                    status: summary.status,
-                    homeName: summary.home.name,
-                    awayName: summary.away.name,
-                    eventTypes: detail.scoringEventTypes,
-                    onStart: () async {
-                      await controller.startMatch();
-                      _showQueued('Kick-off recorded.');
-                    },
-                    onEnd: () => _confirmEnd(controller),
-                    onStatusAction: (type) => _statusAction(controller, type),
-                    onScore: (isHome, type) async {
-                      await controller.recordScore(isHome ? summary.home.teamId : summary.away.teamId, type);
-                      _showQueued('${type.replaceAll('_', ' ')} recorded for ${isHome ? summary.home.name : summary.away.name}.');
-                    },
-                  ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, 0),
-                  child: Text('Timeline', style: Theme.of(context).textTheme.titleMedium),
-                ),
-                EventTimeline(
-                  events: detail.events,
-                  teamName: controller.teamName,
-                  canCorrect: detail.canScore,
-                  onCorrect: (event) => _confirmCorrection(controller, event),
-                ),
-              ],
+                ],
+              ),
             ),
           );
         },
