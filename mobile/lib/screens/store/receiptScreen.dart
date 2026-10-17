@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../components/layout/glassSheet.dart';
 
 import '../../components/layout/appTopBar.dart';
+import '../../components/shared/appToast.dart';
 import '../../components/shared/noticeBanner.dart';
 import '../../components/shared/primaryButton.dart';
 import '../../components/store/receiptDetails.dart';
@@ -26,12 +27,31 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
 
   Future<void> _save() async {
     setState(() => _saving = true);
-    final path = await AppScope.of(context).store.saveReceipt(widget.receipt);
-    if (!mounted) return;
-    setState(() {
-      _savedPath = path;
-      _saving = false;
-    });
+    try {
+      final path = await AppScope.of(context).store.saveReceipt(widget.receipt);
+      if (!mounted) return;
+      setState(() => _savedPath = path);
+      showAppToast(
+        context,
+        icon: Icons.picture_as_pdf,
+        iconColor: const Color(0xFF4ADE80),
+        title: 'Receipt saved',
+        message: path.split('/').last,
+      );
+    } catch (_) {
+      if (!mounted) return;
+      showAppToast(
+        context,
+        icon: Icons.error_outline,
+        iconColor: const Color(0xFFFCA5A5),
+        title: 'Could not save the receipt',
+        message: 'Check storage space and try again.',
+        actionLabel: 'Retry',
+        onAction: _save,
+      );
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
   }
 
   @override
@@ -83,7 +103,7 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
             ),
             if (_savedPath != null)
               NoticeBanner(
-                message: 'Saved to $_savedPath',
+                message: 'PDF saved on this phone as ${_savedPath!.split('/').last} (app storage › Android/data › files).',
                 kind: NoticeKind.success,
               ),
             Padding(
