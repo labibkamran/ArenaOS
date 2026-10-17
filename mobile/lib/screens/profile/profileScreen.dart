@@ -2,6 +2,8 @@
 import 'package:flutter/material.dart';
 
 import '../../components/layout/auroraCanvas.dart';
+import '../../components/shared/profileHeader.dart';
+import '../../components/shared/sectionCard.dart';
 
 import '../../state/appScope.dart';
 import '../../theme/appTheme.dart';
@@ -41,109 +43,57 @@ class ProfileScreen extends StatelessWidget {
     final deps = AppScope.of(context);
     final user = deps.auth.user!;
     final tenant = deps.auth.home?.tenant?.name ?? 'Your organisation';
-    final brand = Theme.of(context).colorScheme.primary;
-    final initials = user.displayName
-        .trim()
-        .split(RegExp(r'\s+'))
-        .take(2)
-        .map((part) => part[0].toUpperCase())
-        .join();
-    final textTheme = Theme.of(context).textTheme;
     return AuroraCanvas(
       child: ListView(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+        padding: const EdgeInsets.only(bottom: AppSpacing.xl),
         children: [
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.lg),
-              child: Row(
-                children: [
-                  CircleAvatar(
-                    radius: 32,
-                    backgroundColor: brand,
-                    child: Text(
-                      initials,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 22,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(user.displayName, style: textTheme.titleLarge),
-                        const SizedBox(height: 2),
-                        Text(
-                          '${user.roleLabel} · $tenant',
-                          style: textTheme.bodyMedium?.copyWith(
-                            color: AppColors.muted,
-                          ),
-                        ),
-                        Text(
-                          user.email,
-                          style: textTheme.bodyMedium?.copyWith(
-                            color: AppColors.muted,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
+          ProfileHeader(
+            name: user.displayName,
+            subtitle: user.email,
+            chips: [(Icons.verified_user_outlined, user.roleLabel), (Icons.apartment, tenant)],
           ),
-          Card(
-            child: Column(
-              children: [
-                ListenableBuilder(
-                  listenable: deps.sync,
-                  builder: (context, _) => ListTile(
-                    leading: const Icon(Icons.sync),
-                    title: const Text('Sync queue'),
-                    subtitle: Text(
-                      deps.sync.pending.isEmpty
-                          ? 'Everything is synced'
-                          : '${deps.sync.pending.length} change(s) waiting to sync',
-                    ),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const SyncScreen()),
-                    ),
-                  ),
-                ),
-                const Divider(
-                  height: 1,
-                  indent: AppSpacing.md,
-                  endIndent: AppSpacing.md,
-                ),
+          ListenableBuilder(
+            listenable: deps.sync,
+            builder: (context, _) => SectionCard(
+              title: 'This phone',
+              subtitle: 'Offline changes and the server this app talks to.',
+              leading: const Icon(Icons.phone_android),
+              child: Column(children: [
                 ListTile(
-                  leading: const Icon(Icons.dns_outlined),
-                  title: const Text('Server address'),
-                  subtitle: Text(deps.auth.serverUrl),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const SettingsScreen()),
+                  leading: const Icon(Icons.sync, color: AppColors.ink),
+                  title: const Text('Sync queue', style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink)),
+                  subtitle: Text(
+                    deps.sync.pending.isEmpty ? 'Everything is synced' : '${deps.sync.pending.length} change(s) waiting to sync',
+                    style: const TextStyle(color: AppColors.inkSoft),
                   ),
+                  trailing: const Icon(Icons.chevron_right, color: AppColors.ink),
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SyncScreen())),
                 ),
-              ],
+                const Divider(height: 1, indent: AppSpacing.md, endIndent: AppSpacing.md),
+                ListTile(
+                  leading: const Icon(Icons.dns_outlined, color: AppColors.ink),
+                  title: const Text('Server address', style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink)),
+                  subtitle: Text(deps.auth.serverUrl, style: const TextStyle(color: AppColors.inkSoft)),
+                  trailing: const Icon(Icons.chevron_right, color: AppColors.ink),
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsScreen())),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+              ]),
             ),
           ),
-          const SizedBox(height: AppSpacing.lg),
+          const SizedBox(height: AppSpacing.md),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
             child: OutlinedButton.icon(
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppColors.danger,
-                side: const BorderSide(color: AppColors.danger),
+                backgroundColor: Colors.white.withValues(alpha: 0.85),
+                side: const BorderSide(color: AppColors.danger, width: 1.5),
                 minimumSize: const Size.fromHeight(52),
               ),
               onPressed: () => _signOut(context),
               icon: const Icon(Icons.logout),
-              label: const Text('Sign out'),
+              label: const Text('Sign out', style: TextStyle(fontWeight: FontWeight.w700)),
             ),
           ),
         ],

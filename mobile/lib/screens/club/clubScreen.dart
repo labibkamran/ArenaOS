@@ -1,6 +1,8 @@
 // Club profile screen and the Club tab (own club for managers/players, club directory for others)
 import 'package:flutter/material.dart';
 
+import '../../components/shared/profileHeader.dart';
+
 import '../../components/shared/statTile.dart';
 
 import '../../components/shared/sectionCard.dart';
@@ -131,7 +133,11 @@ class _ClubProfileViewState extends State<ClubProfileView> {
             child: ListView(
               padding: const EdgeInsets.only(bottom: AppSpacing.xl),
               children: [
-                _ClubHero(name: club.name, venue: club.venueName),
+                ProfileHeader(
+                name: club.name,
+                subtitle: 'Club profile',
+                chips: [(Icons.stadium_outlined, club.venueName), for (final entry in club.social.entries) (Icons.alternate_email, entry.value)],
+              ),
                 if (controller.fromCache)
                   const NoticeBanner(
                     message: 'You are offline. Showing the club profile saved on this phone.',
@@ -209,131 +215,3 @@ class _ClubProfileViewState extends State<ClubProfileView> {
   }
 }
 
-class _ClubHero extends StatelessWidget {
-  const _ClubHero({required this.name, required this.venue});
-
-  final String name;
-  final String venue;
-
-  @override
-  Widget build(BuildContext context) {
-    final brand = Theme.of(context).colorScheme.primary;
-    final initials = name
-        .split(RegExp(r'\s+'))
-        .where((part) => part.isNotEmpty)
-        .take(2)
-        .map((part) => part[0])
-        .join()
-        .toUpperCase();
-    return Container(
-      margin: const EdgeInsets.fromLTRB(
-        AppSpacing.md,
-        AppSpacing.md,
-        AppSpacing.md,
-        AppSpacing.sm,
-      ),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(AppSpacing.radius + 4),
-        boxShadow: AppShadows.card,
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: Image.asset(
-              'assets/images/match_bg.webp',
-              fit: BoxFit.cover,
-              excludeFromSemantics: true,
-              errorBuilder: (context, error, stackTrace) =>
-                  const ColoredBox(color: AppColors.steel),
-            ),
-          ),
-          Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    AppColors.night.withValues(alpha: 0.85),
-                    Color.lerp(
-                      AppColors.steel,
-                      brand,
-                      0.55,
-                    )!.withValues(alpha: 0.8),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            child: Row(
-              children: [
-                Container(
-                  width: 64,
-                  height: 64,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: Colors.white,
-                    border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.4),
-                      width: 4,
-                    ),
-                  ),
-                  child: Text(
-                    initials,
-                    style: const TextStyle(
-                      color: AppColors.night,
-                      fontSize: 22,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Semantics(
-                        header: true,
-                        child: Text(
-                          name,
-                          style: Theme.of(context).textTheme.headlineSmall
-                              ?.copyWith(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w800,
-                              ),
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Row(
-                        children: [
-                          const Icon(
-                            Icons.stadium_outlined,
-                            size: 16,
-                            color: AppColors.onGlassMuted,
-                          ),
-                          const SizedBox(width: 4),
-                          Flexible(
-                            child: Text(
-                              venue,
-                              style: const TextStyle(
-                                color: AppColors.onGlassMuted,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}

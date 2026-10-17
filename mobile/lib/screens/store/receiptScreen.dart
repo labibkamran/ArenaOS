@@ -42,9 +42,34 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
         child: ListView(
           padding: const EdgeInsets.only(bottom: AppSpacing.lg),
           children: [
-            const NoticeBanner(
-              message: 'Payment successful. Thank you for your order!',
-              kind: NoticeKind.success,
+            Semantics(
+              liveRegion: true,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.lg, AppSpacing.md, AppSpacing.sm),
+                child: Column(children: [
+                  Container(
+                    width: 84,
+                    height: 84,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: const LinearGradient(colors: [Color(0xFF22C55E), AppColors.success], begin: Alignment.topLeft, end: Alignment.bottomRight),
+                      boxShadow: [BoxShadow(color: AppColors.success.withValues(alpha: 0.35), blurRadius: 24, offset: const Offset(0, 8))],
+                    ),
+                    child: const Icon(Icons.check_rounded, color: Colors.white, size: 52),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  Text(
+                    'Payment successful',
+                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800, color: AppColors.ink),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Thank you for your order. Your signed receipt is below.',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppColors.inkSoft),
+                  ),
+                ]),
+              ),
             ),
             ReceiptDetails(receipt: widget.receipt),
             Padding(
