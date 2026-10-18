@@ -5,6 +5,7 @@ import '../../components/layout/appTopBar.dart';
 import '../../components/layout/auroraCanvas.dart';
 import '../../components/live/chatPanel.dart';
 import '../../components/live/costreamGrid.dart';
+import '../../components/live/hostControls.dart';
 import '../../components/shared/messageView.dart';
 import '../../components/shared/sectionCard.dart';
 import '../../state/appScope.dart';
@@ -39,7 +40,9 @@ class _CostreamScreenState extends State<CostreamScreen> {
   @override
   Widget build(BuildContext context) {
     final controller = _controller!;
-    final signedIn = AppScope.of(context).auth.isSignedIn;
+    final auth = AppScope.of(context).auth;
+    final signedIn = auth.isSignedIn;
+    final selfId = auth.user?.playerId;
     return Semantics(
       identifier: 'costream-screen',
       child: Scaffold(
@@ -55,7 +58,7 @@ class _CostreamScreenState extends State<CostreamScreen> {
                 );
               }
               return RefreshIndicator(
-                onRefresh: controller.load,
+                onRefresh: controller.refresh,
                 child: ListView(
                   padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
                   children: [
@@ -86,6 +89,20 @@ class _CostreamScreenState extends State<CostreamScreen> {
                             activeHost: session.activeHost,
                             layout: session.layout,
                           ),
+                        ),
+                      ),
+                    if (session != null && controller.isHost(selfId))
+                      SectionCard(
+                        title: 'Host controls',
+                        subtitle: controller.notice ?? 'Only you can see these. Changes reach everyone instantly.',
+                        leading: const Icon(Icons.admin_panel_settings_outlined),
+                        child: HostControls(
+                          session: session,
+                          selfId: selfId!,
+                          invitable: controller.invitable,
+                          busyAction: controller.busyAction,
+                          onInvite: controller.invite,
+                          onModerate: controller.moderate,
                         ),
                       ),
                     SectionCard(

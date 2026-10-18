@@ -33,6 +33,7 @@ class LiveScore {
     required this.awayName,
     required this.scoreText,
     this.chatRoomId,
+    this.streamPath,
   });
 
   final String matchId;
@@ -41,6 +42,7 @@ class LiveScore {
   final String awayName;
   final String scoreText;
   final String? chatRoomId;
+  final String? streamPath;
 
   bool get isLive => status == 'in_progress';
 
@@ -55,6 +57,7 @@ class LiveScore {
         (json['away'] as Map)['team_id'] as String,
     scoreText: json['score_text'] as String,
     chatRoomId: json['chat_room_id'] as String?,
+    streamPath: json['stream_path'] as String?,
   );
 
   LiveScore withUpdate(Map<String, dynamic> json) => LiveScore(
@@ -64,6 +67,7 @@ class LiveScore {
     awayName: awayName,
     scoreText: json['score_text'] as String,
     chatRoomId: chatRoomId,
+    streamPath: streamPath,
   );
 }
 
@@ -76,6 +80,9 @@ class CostreamSession {
     required this.layout,
     required this.playbackUrl,
     required this.chatRoomId,
+    this.participantStreams = const {},
+    this.muted = const [],
+    this.spotlight,
   });
 
   final String sessionId;
@@ -85,6 +92,9 @@ class CostreamSession {
   final String layout;
   final String playbackUrl;
   final String chatRoomId;
+  final Map<String, String> participantStreams;
+  final List<String> muted;
+  final String? spotlight;
 
   factory CostreamSession.fromJson(Map<String, dynamic> json) =>
       CostreamSession(
@@ -95,7 +105,65 @@ class CostreamSession {
         layout: json['layout'] as String,
         playbackUrl: json['composite_playback_url'] as String,
         chatRoomId: json['chat_room_id'] as String,
+        participantStreams: Map<String, String>.from((json['participant_streams'] as Map?) ?? const {}),
+        muted: List<String>.from(((json['controls'] as Map?)?['muted'] as List?) ?? const []),
+        spotlight: (json['controls'] as Map?)?['spotlight'] as String?,
       );
+}
+
+class StreamKeyInfo {
+  const StreamKeyInfo({required this.streamKey, required this.status, required this.rtmpUrl});
+
+  final String streamKey;
+  final String status;
+  final String? rtmpUrl;
+
+  bool get isActive => status == 'active';
+
+  factory StreamKeyInfo.fromJson(Map<String, dynamic> json) => StreamKeyInfo(
+        streamKey: json['stream_key'] as String,
+        status: json['status'] as String,
+        rtmpUrl: (json['ingest_endpoints'] as Map?)?['rtmp'] as String?,
+      );
+}
+
+class PlayerSummary {
+  const PlayerSummary({required this.playerId, required this.name, required this.clubName});
+
+  final String playerId;
+  final String name;
+  final String clubName;
+
+  factory PlayerSummary.fromJson(Map<String, dynamic> json) =>
+      PlayerSummary(playerId: json['player_id'] as String, name: json['name'] as String, clubName: json['club_name'] as String);
+}
+
+class AppNotice {
+  const AppNotice({required this.type, required this.title, required this.message, this.sessionId, this.inviteToken});
+
+  final String type;
+  final String title;
+  final String message;
+  final String? sessionId;
+  final String? inviteToken;
+
+  bool get isInvite => type == 'costream_invite';
+
+  static AppNotice? fromJson(Map<String, dynamic> json) {
+    switch (json['type']) {
+      case 'order_status':
+        return AppNotice(type: 'order_status', title: 'Order ${json['order_id']}', message: 'Status changed from ${json['from']} to ${json['to']}.');
+      case 'costream_invite':
+        return AppNotice(
+          type: 'costream_invite',
+          title: 'Co-stream invite',
+          message: 'You are invited to go live in ${json['session_id']}.',
+          sessionId: json['session_id'] as String?,
+          inviteToken: json['invite_token'] as String?,
+        );
+    }
+    return null;
+  }
 }
 
 class ChatMessage {

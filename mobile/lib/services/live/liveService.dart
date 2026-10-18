@@ -1,4 +1,4 @@
-// Guest-readable live endpoints: match score, co-stream session, room chat history/posting and WebSocket feeds
+// Live endpoints: guest score/co-stream/chat, creator stream key and co-stream hosting, QR scans, media URLs and WebSocket feeds
 import 'dart:convert';
 import 'dart:io';
 
@@ -39,10 +39,47 @@ class LiveService {
         : ChatMessage.fromJson(Map<String, dynamic>.from(message as Map));
   }
 
+  Future<StreamKeyInfo> streamKey(String action) async => StreamKeyInfo.fromJson(await _api.post('/api/v1/stream/key', {'action': action}));
+
+  Future<CostreamSession> startCostream() async => CostreamSession.fromJson(await _api.post('/api/v1/costream', const {}));
+
+  Future<void> invite(String sessionId, String playerId) => _api.post('/api/v1/costream/$sessionId/invites', {'player_id': playerId});
+
+  Future<void> join(String sessionId, String inviteToken) => _api.post('/api/v1/costream/$sessionId/join', {'invite_token': inviteToken});
+
+  Future<void> moderate(String sessionId, String action, String playerId) =>
+      _api.post('/api/v1/costream/$sessionId/moderate', {'action': action, 'player_id': playerId});
+
+  Future<List<PlayerSummary>> players() async {
+    final data = await _api.get('/api/v1/guest/players');
+    return (data['players'] as List).map((item) => PlayerSummary.fromJson(Map<String, dynamic>.from(item as Map))).toList();
+  }
+
+  Future<Map<String, dynamic>> scan(String shortCode) => _api.get('/api/v1/guest/qr/$shortCode');
+
+  Uri whepUrl(String streamPath) => _api.mediaUri(8889, '/$streamPath/whep');
+
+  Uri whipUrl(String streamKey) => _api.mediaUri(8889, '/live/$streamKey/whip');
+
+  Uri qrImageUrl(String entityId) => _api.uri('/audit/v1/qr/$entityId/export.png');
+
+  Future<WebSocket> openPresence(String sessionId) async {
+    final token = await _api.readToken();
+    return WebSocket.connect(_wsUrl('/ws/costream/$sessionId?token=${Uri.encodeQueryComponent(token ?? '')}').toString());
+  }
+
+  Stream<AppNotice> watchNotifications() async* {
+    final token = await _api.readToken();
+    if (token == null) return;
+    yield* _socket('/ws/notifications?token=${Uri.encodeQueryComponent(token)}').map(AppNotice.fromJson).where((notice) => notice != null).cast<AppNotice>();
+  }
+
+  Stream<Map<String, dynamic>> watchRoom(String roomId) => _socket('/ws/chat/$roomId');
+
+  Uri _wsUrl(String path) => Uri.parse('${_api.serverUrl.replaceFirst(RegExp('^http'), 'ws')}$path');
+
   Stream<Map<String, dynamic>> _socket(String path) async* {
-    final url = _api
-        .uri(path)
-        .replace(scheme: _api.serverUrl.startsWith('https') ? 'wss' : 'ws');
+    final url = _wsUrl(path);
     final socket = await WebSocket.connect(url.toString());
     try {
       await for (final frame in socket) {
@@ -58,7 +95,5 @@ class LiveService {
           .where((event) => event['type'] == 'score');
 
   Stream<ChatMessage> watchChat(String roomId) =>
-      _socket('/ws/chat/$roomId')
-          .where((event) => event['type'] == 'chat_message')
-          .map(ChatMessage.fromJson);
+      watchRoom(roomId).where((event) => event['type'] == 'chat_message').map(ChatMessage.fromJson);
 }

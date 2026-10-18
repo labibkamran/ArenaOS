@@ -58,6 +58,10 @@ class ApiClient {
 
   Uri uri(String path) => Uri.parse('$_serverUrl$path');
 
+  Uri mediaUri(int port, String path) => Uri.parse(_serverUrl).replace(port: port, path: path, query: null);
+
+  Future<String?> readToken() => _tokens.readToken();
+
   Future<Map<String, String>> headers() async {
     final token = await _tokens.readToken();
     return {

@@ -17,16 +17,19 @@ import 'club/clubController.dart';
 import 'league/leagueController.dart';
 import 'live/costreamController.dart';
 import 'live/liveMatchController.dart';
+import 'live/notificationController.dart';
 import 'match/matchController.dart';
 import 'store/storeController.dart';
 import 'sync/syncController.dart';
 
 class AppDependencies {
-  AppDependencies._(this._matches, this._clubs, this._live, this.deepLinks, this.auth, this.sync, this.league, this.store);
+  AppDependencies._(this._matches, this._clubs, this.live, this.deepLinks, this.auth, this.sync, this.league, this.store)
+      : notifications = NotificationController(live);
 
   final MatchService _matches;
   final ClubService _clubs;
-  final LiveService _live;
+  final LiveService live;
+  final NotificationController notifications;
   final DeepLinkService deepLinks;
   final AuthController auth;
   final SyncController sync;
@@ -55,9 +58,9 @@ class AppDependencies {
 
   ClubController clubController(String clubId) => ClubController(_clubs, sync, clubId);
 
-  LiveMatchController liveMatchController(String matchId) => LiveMatchController(_live, matchId);
+  LiveMatchController liveMatchController(String matchId) => LiveMatchController(live, matchId);
 
-  CostreamController costreamController(String sessionId) => CostreamController(_live, sessionId);
+  CostreamController costreamController(String sessionId) => CostreamController(live, sessionId);
 }
 
 class AppScope extends InheritedWidget {
