@@ -1,4 +1,4 @@
-// WebRTC sessions against MediaMTX: WHIP publish (H264 preferred so HLS/recording work) and WHEP playback, non-trickle ICE
+// WebRTC sessions against MediaMTX: WHIP publish (device default codec) and WHEP playback, non-trickle ICE
 import 'dart:async';
 
 import 'package:flutter_webrtc/flutter_webrtc.dart';
@@ -41,19 +41,8 @@ class MediaSession {
     for (final track in tracks) {
       await pc.addTrack(track, stream);
     }
-    for (final transceiver in await pc.getTransceivers()) {
-      if (transceiver.sender.track?.kind == 'video') await _preferH264(transceiver);
-    }
     await session._negotiate(whipUrl);
     return session;
-  }
-
-  static Future<void> _preferH264(RTCRtpTransceiver transceiver) async {
-    try {
-      final codecs = (await getRtpSenderCapabilities('video')).codecs ?? const <RTCRtpCodecCapability>[];
-      final h264 = codecs.where((codec) => codec.mimeType.toLowerCase() == 'video/h264').toList();
-      if (h264.isNotEmpty) await transceiver.setCodecPreferences([...h264, ...codecs.where((codec) => !h264.contains(codec))]);
-    } catch (_) {}
   }
 
   Future<void> _negotiate(Uri url) async {

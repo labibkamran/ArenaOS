@@ -31,6 +31,7 @@ class HostControls extends StatefulWidget {
 }
 
 class _HostControlsState extends State<HostControls> {
+  final Set<String> _invited = {};
 
   Future<void> _confirmKick(String playerId) async {
     final confirmed = await showModalBottomSheet<bool>(
@@ -94,7 +95,7 @@ class _HostControlsState extends State<HostControls> {
             ),
           ),
         const Divider(height: AppSpacing.lg),
-        Text(full ? 'The split view is full (4 of 4).' : 'Invite a squad member', style: text.labelLarge?.copyWith(color: AppColors.inkSoft)),
+        Text(full ? 'The split view is full (4 of 4).' : 'Invite a squad member — they join from the banner on their phone', style: text.labelLarge?.copyWith(color: AppColors.inkSoft)),
         if (!full && widget.invitable.isEmpty)
           Row(children: [
             Expanded(child: Text(widget.playersFailed ? 'Could not load the squad.' : 'Loading squad…', style: text.bodySmall?.copyWith(color: AppColors.muted))),
@@ -108,11 +109,18 @@ class _HostControlsState extends State<HostControls> {
                 contentPadding: EdgeInsets.zero,
                 title: Text(player.name, style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w700, color: AppColors.ink)),
                 subtitle: Text(player.clubName, style: text.bodySmall?.copyWith(color: AppColors.muted)),
-                trailing: FilledButton.tonal(
-                  style: FilledButton.styleFrom(minimumSize: const Size(AppSpacing.minTouch, AppSpacing.minTouch)),
-                  onPressed: widget.busyAction != null ? null : () => widget.onInvite(player),
-                  child: widget.busyAction == 'invite' ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Text('Invite'),
-                ),
+                trailing: _invited.contains(player.playerId)
+                    ? const Chip(avatar: Icon(Icons.check_rounded, size: 18, color: AppColors.success), label: Text('Invited'))
+                    : FilledButton.tonal(
+                        style: FilledButton.styleFrom(minimumSize: const Size(AppSpacing.minTouch, AppSpacing.minTouch)),
+                        onPressed: widget.busyAction != null
+                            ? null
+                            : () {
+                                setState(() => _invited.add(player.playerId));
+                                widget.onInvite(player);
+                              },
+                        child: const Text('Invite'),
+                      ),
               ),
             ),
       ]),
