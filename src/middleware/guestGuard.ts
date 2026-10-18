@@ -3,7 +3,7 @@ import { NextFunction, Request, Response } from "express";
 import { ApiError } from "./errorHandler";
 
 const readOnlyMethods = new Set(["GET", "HEAD", "OPTIONS"]);
-const guestStagingPaths = [/^\/api\/v1\/guest\//, /^\/audit\/v1\/guest\/cart-merge$/];
+const guestStagingPaths = [/^\/api\/v1\/guest\//, /^\/api\/v1\/auth\/login$/, /^\/audit\/v1\/guest\/cart-merge$/];
 
 export function bearerToken(req: Request): string | null {
   const header = req.headers.authorization ?? "";

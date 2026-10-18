@@ -1,7 +1,7 @@
 {
-  "streaming": 90.2,
+  "streaming": 90.7,
   "costream": 100,
   "qr_guest": 99,
-  "moderation_dlq": 97.4,
+  "moderation_dlq": 98.9,
   "observability": 100
 }

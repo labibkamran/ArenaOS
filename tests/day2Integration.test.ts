@@ -191,6 +191,8 @@ describe.skipIf(!hasDatabase)("Part II integration", () => {
       }
       expect((await api.get("/audit/v1/qr/match-m1?inspect=true").set(guest)).status).toBe(200);
       expect((await post("/api/v1/chat", { chat_room_id: "chat-x", text: "hi" })).status).toBe(401);
+      const login = await api.post("/api/v1/auth/login").set(guest).send({ email: "player@nascon.test", password: "Nascon@26" });
+      expect(login.status).toBe(200);
     });
 
     it("merges atomically, signs the result and replays idempotently", async () => {
@@ -425,6 +427,103 @@ describe.skipIf(!hasDatabase)("Part II integration", () => {
       for (const { messages } of clients) expect(JSON.parse(messages[1]).score_text).toBe("2 - 0");
       expect((await api.get("/metrics")).text).toContain("nascon_active_ws_connections 25");
       clients.forEach(({ socket }) => socket.close());
+      await new Promise((resolve) => server.close(resolve));
+    });
+  });
+
+  describe("co-stream controls, follow graph and notifications", () => {
+    const loginAs = async (email: string) => (await post("/api/v1/auth/login", { email, password: "Nascon@26" })).body.token as string;
+    const startSession = () =>
+      post("/audit/v1/costream/session", { session_id: "cs-session-101", host_player_id: "player-alpha-1", participants: ["player-alpha-1", "player-alpha-2", "player-beta-1"], layout: "grid_4" });
+
+    it("hands hosting to the next participant within 1.5 s when the host's presence socket drops", async () => {
+      await startSession();
+      const server = app.listen(0);
+      attachLiveSockets(server);
+      const port = (server.address() as AddressInfo).port;
+      const token = await loginAs("player@nascon.test");
+      const presence = new WebSocket(`ws://127.0.0.1:${port}/ws/costream/cs-session-101?token=${token}`);
+      await new Promise((resolve) => presence.once("message", resolve));
+      const dropped = Date.now();
+      presence.terminate();
+      let session: Record<string, unknown> = {};
+      for (let i = 0; i < 30 && session.active_host !== "player-alpha-2"; i++) {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        session = (await api.get("/api/v1/guest/costream/cs-session-101")).body;
+      }
+      expect(Date.now() - dropped).toBeLessThan(1500);
+      expect(session).toMatchObject({ active_host: "player-alpha-2", handoff_occurred: true, participant_count: 2, chat_room_id: "chat-cs-session-101" });
+      const rejected = new WebSocket(`ws://127.0.0.1:${port}/ws/costream/cs-session-101?token=bad`);
+      await new Promise((resolve) => rejected.once("error", resolve));
+      await new Promise((resolve) => server.close(resolve));
+    });
+
+    it("lets only the host invite, mute, spotlight and kick, with signed single-player invites", async () => {
+      await post("/audit/v1/costream/session", { session_id: "cs-session-101", host_player_id: "player-alpha-1", participants: ["player-alpha-1", "player-alpha-2"], layout: "grid_4" });
+      const host = { Authorization: `Bearer ${await loginAs("player@nascon.test")}` };
+      const manager = { Authorization: `Bearer ${await loginAs("manager@nascon.test")}` };
+      expect((await api.post("/api/v1/costream/cs-session-101/invites").set(manager).send({ player_id: "player-beta-1" })).status).toBe(403);
+      const invite = await api.post("/api/v1/costream/cs-session-101/invites").set(host).send({ player_id: "player-beta-1" });
+      expect(invite.status).toBe(201);
+      expect(invite.body.invite_token).toMatch(/^player-beta-1\.\d+\.[a-f0-9]{64}$/);
+      const tampered = invite.body.invite_token.replace(/.$/, (c: string) => (c === "a" ? "b" : "a"));
+      await pool.query("UPDATE users SET player_id = 'player-beta-1', tenant_id = 'tenant-beta', club_id = 'club-beta-1' WHERE user_id = 'user-viewer'");
+      const guest = { Authorization: `Bearer ${await loginAs("viewer@nascon.test")}` };
+      expect((await api.post("/api/v1/costream/cs-session-101/join").set(guest).send({ invite_token: tampered })).status).toBe(403);
+      const joined = await api.post("/api/v1/costream/cs-session-101/join").set(guest).send({ invite_token: invite.body.invite_token });
+      expect(joined.body).toMatchObject({ participant_count: 3, active_participants: ["player-alpha-1", "player-alpha-2", "player-beta-1"] });
+      const muted = await api.post("/api/v1/costream/cs-session-101/moderate").set(host).send({ action: "mute", player_id: "player-alpha-2" });
+      expect(muted.body.controls.muted).toEqual(["player-alpha-2"]);
+      const spot = await api.post("/api/v1/costream/cs-session-101/moderate").set(host).send({ action: "spotlight", player_id: "player-beta-1" });
+      expect(spot.body).toMatchObject({ layout: "spotlight", controls: { spotlight: "player-beta-1" } });
+      const kicked = await api.post("/api/v1/costream/cs-session-101/moderate").set(host).send({ action: "kick", player_id: "player-alpha-2" });
+      expect(kicked.body).toMatchObject({ participant_count: 2, controls: { muted: [] } });
+      expect((await api.post("/api/v1/costream/cs-session-101/moderate").set(guest).send({ action: "kick", player_id: "player-alpha-1" })).status).toBe(403);
+    });
+
+    it("keeps follower counts exact under concurrent follow/unfollow bursts and blocks guests", async () => {
+      const tokens = await Promise.all(["player@nascon.test", "manager@nascon.test", "organizer@nascon.test"].map(loginAs));
+      const burst = tokens.flatMap((token) =>
+        Array.from({ length: 10 }, (_, i) =>
+          i % 2 === 0
+            ? api.post("/api/v1/athletes/player-alpha-2/follow").set({ Authorization: `Bearer ${token}` })
+            : api.delete("/api/v1/athletes/player-alpha-2/follow").set({ Authorization: `Bearer ${token}` }),
+        ),
+      );
+      await Promise.all(burst);
+      await Promise.all(tokens.map((token) => api.post("/api/v1/athletes/player-alpha-2/follow").set({ Authorization: `Bearer ${token}` })));
+      const profile = await api.get("/api/v1/guest/players/player-alpha-2");
+      expect(profile.body.followers).toBe(3);
+      const rows = await pool.query("SELECT count(*)::int AS n FROM follows WHERE athlete_id = 'player-alpha-2'");
+      expect(rows.rows[0].n).toBe(3);
+      expect((await api.post("/api/v1/athletes/player-alpha-2/follow").set({ Authorization: "Bearer guest_anon_tok_7721" })).body.error.code).toBe("GUEST_WRITE_FORBIDDEN");
+      const unfollow = await api.delete("/api/v1/athletes/player-alpha-2/follow").set({ Authorization: `Bearer ${tokens[0]}` });
+      expect(unfollow.body).toMatchObject({ followers: 2, is_following: false });
+    });
+
+    it("builds the athlete career record from the Phase I event log", async () => {
+      const profile = await api.get("/api/v1/guest/players/player-alpha-1");
+      expect(profile.body).toMatchObject({ club_id: "club-alpha-1", career: { played: 1, won: 1, drawn: 0, lost: 0 }, vod_archive: [] });
+      expect(profile.body.upcoming_fixtures.map((fixture: { match_id: string }) => fixture.match_id)).toContain("fx-alpha-05");
+    });
+
+    it("pushes order status changes to the customer's notification socket", async () => {
+      const server = app.listen(0);
+      attachLiveSockets(server);
+      const port = (server.address() as AddressInfo).port;
+      const playerToken = await loginAs("player@nascon.test");
+      const checkout = await api
+        .post("/api/v1/checkout")
+        .set({ Authorization: `Bearer ${playerToken}` })
+        .send({ order_id: "ord-notify-1", items: [{ variant_id: "var-jersey-001-L", quantity: 1 }], payment_token: "tok_success" });
+      expect(checkout.status).toBe(201);
+      const socket = new WebSocket(`ws://127.0.0.1:${port}/ws/notifications?token=${playerToken}`);
+      await new Promise((resolve) => socket.once("open", resolve));
+      const received = new Promise<string>((resolve) => socket.once("message", (data) => resolve(String(data))));
+      const managerToken = await loginAs("manager@nascon.test");
+      await api.post("/api/v1/orders/ord-notify-1/status").set({ Authorization: `Bearer ${managerToken}` }).send({ status: "packed" });
+      expect(JSON.parse(await received)).toMatchObject({ type: "order_status", order_id: "ord-notify-1", from: "paid", to: "packed" });
+      socket.close();
       await new Promise((resolve) => server.close(resolve));
     });
   });

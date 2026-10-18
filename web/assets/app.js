@@ -15,7 +15,7 @@
   }
 
   async function api(path, options = {}) {
-    const token = options.member ? state.memberToken : state.guestToken;
+    const token = options.anonymous ? null : options.member ? state.memberToken : state.guestToken;
     const headers = { "Content-Type": "application/json" };
     if (token) headers.Authorization = `Bearer ${token}`;
     const response = await fetch(path, { method: options.method || "GET", headers, body: options.body ? JSON.stringify(options.body) : undefined });
@@ -213,7 +213,7 @@
     event.preventDefault();
     const submit = $("auth-submit");
     submit.disabled = true;
-    const login = await api("/api/v1/auth/login", { method: "POST", body: { email: $("auth-email").value.trim(), password: $("auth-password").value } });
+    const login = await api("/api/v1/auth/login", { method: "POST", anonymous: true, body: { email: $("auth-email").value.trim(), password: $("auth-password").value } });
     if (!login.ok) {
       submit.disabled = false;
       $("auth-error").textContent = "Email or password is incorrect.";

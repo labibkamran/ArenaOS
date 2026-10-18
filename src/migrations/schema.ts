@@ -190,6 +190,8 @@ CREATE TABLE IF NOT EXISTS costream_sessions (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+ALTER TABLE costream_sessions ADD COLUMN IF NOT EXISTS controls JSONB NOT NULL DEFAULT '{}';
+
 CREATE TABLE IF NOT EXISTS qr_codes (
   entity_id TEXT PRIMARY KEY,
   short_code TEXT NOT NULL UNIQUE,

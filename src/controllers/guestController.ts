@@ -5,7 +5,8 @@ import { currentPrincipal } from "../middleware/authenticate";
 import { ApiError } from "../middleware/errorHandler";
 import { bearerToken, isGuestToken } from "../middleware/guestGuard";
 import { guestCart, issueGuestToken, mergeStagedCart, stageGuestItem } from "../services/guestCartService";
-import { guestClubView, guestCostreamView, guestMatchView, guestPlayerView } from "../services/guestViewService";
+import { athleteProfile, setFollow } from "../services/athleteService";
+import { guestClubView, guestCostreamView, guestMatchView } from "../services/guestViewService";
 import { postChatMessage, roomHistory } from "../services/moderationService";
 import { guestCartItemSchema, guestTokenString } from "../validators/guestValidator";
 import { idString, parseRequest } from "../validators/requestValidator";
@@ -54,9 +55,17 @@ export async function getGuestCostream(req: Request, res: Response): Promise<voi
 }
 
 export async function getGuestPlayer(req: Request, res: Response): Promise<void> {
-  res.json(await guestPlayerView(String(req.params.player_id)));
+  res.json(await athleteProfile(String(req.params.player_id), null));
 }
 
 export async function getGuestClub(req: Request, res: Response): Promise<void> {
   res.json(await guestClubView(String(req.params.club_id)));
+}
+
+export async function postFollow(req: Request, res: Response): Promise<void> {
+  res.json(await setFollow(currentPrincipal(res).user_id, String(req.params.player_id), true));
+}
+
+export async function deleteFollow(req: Request, res: Response): Promise<void> {
+  res.json(await setFollow(currentPrincipal(res).user_id, String(req.params.player_id), false));
 }

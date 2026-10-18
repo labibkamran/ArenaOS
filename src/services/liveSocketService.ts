@@ -1,10 +1,12 @@
-// WebSocket fan-out on /ws/matches/:id (score, computed once per change) and /ws/chat/:room (moderated messages) (NFR-1)
+// WebSocket fan-out: /ws/matches/:id score, /ws/chat/:room chat, /ws/costream/:id host presence (handoff on drop), /ws/notifications per user (NFR-1, FR-3.3, FR-5.2)
 import { IncomingMessage, Server } from "http";
 import { Duplex } from "stream";
 import { WebSocket, WebSocketServer } from "ws";
+import { dropParticipant } from "./costreamControlService";
 import { getScore } from "./eventService";
 import { onMatchChanged, trackLiveConnection } from "./liveHub";
 import { subscribe } from "./notificationService";
+import { verifyToken } from "./tokenService";
 
 const sockets = new WebSocketServer({ noServer: true });
 const matchRooms = new Map<string, { clients: Set<WebSocket>; unsubscribe: () => void }>();
@@ -55,12 +57,44 @@ function joinChat(roomId: string, socket: WebSocket): void {
   socket.on("close", unsubscribe);
 }
 
+export const presenceHeartbeatMs = 500;
+
+function joinPresence(sessionId: string, playerId: string, socket: WebSocket): void {
+  let alive = true;
+  socket.on("pong", () => (alive = true));
+  const heartbeat = setInterval(() => {
+    if (!alive) {
+      socket.terminate();
+      return;
+    }
+    alive = false;
+    socket.ping();
+  }, presenceHeartbeatMs);
+  socket.on("close", () => {
+    clearInterval(heartbeat);
+    dropParticipant(sessionId, playerId).catch(() => undefined);
+  });
+  socket.send(JSON.stringify({ type: "presence", session_id: sessionId, player_id: playerId }));
+}
+
+function joinNotifications(channels: string[], socket: WebSocket): void {
+  const unsubscribers = channels.map((channel) =>
+    subscribe(channel, (notification) => socket.readyState === WebSocket.OPEN && socket.send(JSON.stringify(notification.payload))),
+  );
+  socket.on("close", () => unsubscribers.forEach((unsubscribe) => unsubscribe()));
+}
+
 export function attachLiveSockets(server: Server): void {
   server.on("upgrade", (request: IncomingMessage, socket: Duplex, head: Buffer) => {
-    const path = (request.url ?? "").split("?")[0];
-    const match = /^\/ws\/matches\/([A-Za-z0-9_.:-]{1,64})$/.exec(path);
-    const chat = /^\/ws\/chat\/([A-Za-z0-9_.:-]{1,64})$/.exec(path);
-    if (!match && !chat) {
+    const url = new URL(request.url ?? "/", "http://localhost");
+    const match = /^\/ws\/matches\/([A-Za-z0-9_.:-]{1,64})$/.exec(url.pathname);
+    const chat = /^\/ws\/chat\/([A-Za-z0-9_.:-]{1,64})$/.exec(url.pathname);
+    const presence = /^\/ws\/costream\/([A-Za-z0-9_.:-]{1,64})$/.exec(url.pathname);
+    const notifications = url.pathname === "/ws/notifications";
+    const principal = presence || notifications ? verifyToken(url.searchParams.get("token") ?? "") : null;
+    const authorized = match || chat || (principal && (notifications || principal.player_id));
+    if (!authorized) {
+      socket.write("HTTP/1.1 401 Unauthorized\r\n\r\n");
       socket.destroy();
       return;
     }
@@ -68,7 +102,9 @@ export function attachLiveSockets(server: Server): void {
       const untrack = trackLiveConnection();
       client.on("close", untrack);
       if (match) joinMatch(match[1], client);
-      else joinChat(chat![1], client);
+      else if (chat) joinChat(chat[1], client);
+      else if (presence) joinPresence(presence[1], principal!.player_id!, client);
+      else joinNotifications([`user:${principal!.user_id}`, ...(principal!.player_id ? [`user:${principal!.player_id}`] : [])], client);
     });
   });
 }

@@ -51,16 +51,6 @@ export async function guestCostreamView(sessionId: string): Promise<Record<strin
   return { ...state, playback_url: state.composite_playback_url, pinned_merch: await pinnedMerch(defaultMerchProduct) };
 }
 
-export async function guestPlayerView(playerId: string): Promise<Record<string, unknown>> {
-  const player = await pool.query(
-    "SELECT p.player_id, p.name, p.position, p.club_id, c.name AS club_name FROM players p JOIN clubs c ON c.club_id = p.club_id WHERE p.player_id = $1",
-    [playerId],
-  );
-  if (player.rowCount === 0) throw new ApiError(404, "PLAYER_NOT_FOUND", `Player ${playerId} does not exist.`, { player_id: playerId });
-  const followers = await pool.query("SELECT count(*)::int AS total FROM follows WHERE athlete_id = $1", [playerId]);
-  return { ...player.rows[0], followers: followers.rows[0].total };
-}
-
 export async function guestClubView(clubId: string): Promise<Record<string, unknown>> {
   const club = await pool.query("SELECT club_id, name, profile FROM clubs WHERE club_id = $1", [clubId]);
   if (club.rowCount === 0) throw new ApiError(404, "CLUB_NOT_FOUND", `Club ${clubId} does not exist.`, { club_id: clubId });

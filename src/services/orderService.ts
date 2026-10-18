@@ -3,6 +3,7 @@ import { withTransaction, pool } from "../config/db";
 import { ApiError } from "../middleware/errorHandler";
 import { Principal } from "../models/userModel";
 import { publishDomainEvent } from "./eventBus";
+import { dispatch } from "./notificationService";
 import { refundWithMockGateway } from "./paymentGateway";
 import { isAuthorized } from "./rbacPolicy";
 
@@ -53,7 +54,7 @@ export async function listOrders(principal: Principal): Promise<Record<string, u
 
 export async function changeOrderStatus(principal: Principal, orderId: string, to: string): Promise<Record<string, unknown>> {
   const result = await withTransaction(async (client) => {
-    const row = await client.query("SELECT status, response FROM orders WHERE order_id = $1 FOR UPDATE", [orderId]);
+    const row = await client.query("SELECT status, customer_id, response FROM orders WHERE order_id = $1 FOR UPDATE", [orderId]);
     if (row.rowCount === 0) throw new ApiError(404, "ORDER_NOT_FOUND", `Order ${orderId} does not exist.`, { order_id: orderId });
     const items = row.rows[0].response.items as OrderItem[];
     if (!(await canManage(principal, items))) throw new ApiError(403, "FORBIDDEN", "Only the selling club can update this order.");
@@ -73,9 +74,10 @@ export async function changeOrderStatus(principal: Principal, orderId: string, t
       "INSERT INTO order_transitions (order_id, from_status, to_status, changed_by, refund_id) VALUES ($1, $2, $3, $4, $5)",
       [orderId, from, to, principal.user_id, refundId],
     );
-    return { from, refundId };
+    return { from, refundId, customerId: row.rows[0].customer_id as string };
   });
   publishDomainEvent("order.status_changed", { order_id: orderId, from: result.from, to, refund_id: result.refundId });
+  void dispatch(`user:${result.customerId}`, { type: "order_status", order_id: orderId, from: result.from, to });
   const history = await pool.query(
     "SELECT from_status, to_status, changed_by, refund_id, changed_at FROM order_transitions WHERE order_id = $1 ORDER BY seq",
     [orderId],
