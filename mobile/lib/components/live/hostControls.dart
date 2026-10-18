@@ -13,6 +13,8 @@ class HostControls extends StatefulWidget {
     required this.busyAction,
     required this.onInvite,
     required this.onModerate,
+    required this.onRetryPlayers,
+    this.playersFailed = false,
   });
 
   final CostreamSession session;
@@ -21,13 +23,14 @@ class HostControls extends StatefulWidget {
   final String? busyAction;
   final void Function(PlayerSummary player) onInvite;
   final void Function(String action, String playerId) onModerate;
+  final VoidCallback onRetryPlayers;
+  final bool playersFailed;
 
   @override
   State<HostControls> createState() => _HostControlsState();
 }
 
 class _HostControlsState extends State<HostControls> {
-  PlayerSummary? _selected;
 
   Future<void> _confirmKick(String playerId) async {
     final confirmed = await showModalBottomSheet<bool>(
@@ -56,7 +59,6 @@ class _HostControlsState extends State<HostControls> {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final full = widget.session.participants.length >= 4;
-    final selected = widget.invitable.contains(_selected) ? _selected : null;
     return Padding(
       padding: const EdgeInsets.fromLTRB(AppSpacing.md, 0, AppSpacing.md, AppSpacing.md),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -93,28 +95,26 @@ class _HostControlsState extends State<HostControls> {
           ),
         const Divider(height: AppSpacing.lg),
         Text(full ? 'The split view is full (4 of 4).' : 'Invite a squad member', style: text.labelLarge?.copyWith(color: AppColors.inkSoft)),
-        const SizedBox(height: AppSpacing.sm),
-        if (!full)
+        if (!full && widget.invitable.isEmpty)
           Row(children: [
-            Expanded(
-              child: DropdownButtonFormField<PlayerSummary>(
-                initialValue: selected,
-                isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Player'),
-                items: [for (final player in widget.invitable) DropdownMenuItem(value: player, child: Text('${player.name} · ${player.clubName}', overflow: TextOverflow.ellipsis))],
-                onChanged: (player) => setState(() => _selected = player),
-              ),
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            Semantics(
-              identifier: 'host-invite',
-              child: FilledButton(
-                style: FilledButton.styleFrom(minimumSize: const Size(AppSpacing.minTouch, AppSpacing.minTouch)),
-                onPressed: selected == null || widget.busyAction != null ? null : () => widget.onInvite(selected),
-                child: widget.busyAction == 'invite' ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Text('Invite'),
-              ),
-            ),
+            Expanded(child: Text(widget.playersFailed ? 'Could not load the squad.' : 'Loading squad…', style: text.bodySmall?.copyWith(color: AppColors.muted))),
+            TextButton(onPressed: widget.onRetryPlayers, child: const Text('Retry')),
           ]),
+        if (!full)
+          for (final player in widget.invitable)
+            Semantics(
+              identifier: 'invite-${player.playerId}',
+              child: ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(player.name, style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w700, color: AppColors.ink)),
+                subtitle: Text(player.clubName, style: text.bodySmall?.copyWith(color: AppColors.muted)),
+                trailing: FilledButton.tonal(
+                  style: FilledButton.styleFrom(minimumSize: const Size(AppSpacing.minTouch, AppSpacing.minTouch)),
+                  onPressed: widget.busyAction != null ? null : () => widget.onInvite(player),
+                  child: widget.busyAction == 'invite' ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Text('Invite'),
+                ),
+              ),
+            ),
       ]),
     );
   }

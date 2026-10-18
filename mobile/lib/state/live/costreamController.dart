@@ -50,7 +50,7 @@ class CostreamController extends ChangeNotifier {
       _updates = _service.watchRoom(room).where((event) => event['type'] == 'costream_update').listen((_) => refresh(), onError: (_) {});
     }
     if (isOnAir(playerId) && _presence == null) unawaited(_goOnAir());
-    if (isHost(playerId) && players.isEmpty) unawaited(_loadPlayers());
+    if (isHost(playerId) && players.isEmpty) unawaited(loadPlayers());
   }
 
   Future<void> refresh() async {
@@ -58,6 +58,7 @@ class CostreamController extends ChangeNotifier {
       session = await _service.fetchCostream(sessionId);
       _syncFeeds();
       notifyListeners();
+      if (players.isEmpty && session?.activeHost != null) unawaited(loadPlayers());
     } catch (_) {}
   }
 
@@ -83,11 +84,16 @@ class CostreamController extends ChangeNotifier {
     } catch (_) {}
   }
 
-  Future<void> _loadPlayers() async {
+  bool playersFailed = false;
+
+  Future<void> loadPlayers() async {
     try {
       players = await _service.players();
-      notifyListeners();
-    } catch (_) {}
+      playersFailed = false;
+    } catch (_) {
+      playersFailed = true;
+    }
+    notifyListeners();
   }
 
   List<PlayerSummary> get invitable => players.where((player) => !(session?.participants.contains(player.playerId) ?? true)).toList();

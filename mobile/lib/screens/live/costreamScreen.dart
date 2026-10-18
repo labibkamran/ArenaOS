@@ -120,6 +120,8 @@ class _CostreamScreenState extends State<CostreamScreen> {
                           busyAction: controller.busyAction,
                           onInvite: controller.invite,
                           onModerate: controller.moderate,
+                          onRetryPlayers: controller.loadPlayers,
+                          playersFailed: controller.playersFailed,
                         ),
                       ),
                     SectionCard(
