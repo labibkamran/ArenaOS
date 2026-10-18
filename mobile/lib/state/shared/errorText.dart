@@ -30,6 +30,8 @@ const Map<String, String> _messages = {
   'PLAYER_NOT_FOUND': 'That player no longer exists.',
   'SQUAD_NOT_FOUND': 'That squad no longer exists.',
   'LEAGUE_NOT_FOUND': 'That league no longer exists.',
+  'STREAM_NOT_FOUND': 'This co-stream has not started yet.',
+  'GUEST_WRITE_FORBIDDEN': 'Sign in to take part. Guests can watch and follow the score.',
 };
 
 String describeCode(String? code) => _messages[code] ?? 'Something went wrong. Please try again.';

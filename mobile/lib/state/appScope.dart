@@ -5,7 +5,9 @@ import '../services/api/apiClient.dart';
 import '../services/auth/authService.dart';
 import '../services/auth/tokenStore.dart';
 import '../services/club/clubService.dart';
+import '../services/deeplink/deepLinkService.dart';
 import '../services/league/leagueService.dart';
+import '../services/live/liveService.dart';
 import '../services/match/matchService.dart';
 import '../services/storage/localDatabase.dart';
 import '../services/store/storeService.dart';
@@ -13,15 +15,19 @@ import '../services/sync/syncService.dart';
 import 'auth/authController.dart';
 import 'club/clubController.dart';
 import 'league/leagueController.dart';
+import 'live/costreamController.dart';
+import 'live/liveMatchController.dart';
 import 'match/matchController.dart';
 import 'store/storeController.dart';
 import 'sync/syncController.dart';
 
 class AppDependencies {
-  AppDependencies._(this._matches, this._clubs, this.auth, this.sync, this.league, this.store);
+  AppDependencies._(this._matches, this._clubs, this._live, this.deepLinks, this.auth, this.sync, this.league, this.store);
 
   final MatchService _matches;
   final ClubService _clubs;
+  final LiveService _live;
+  final DeepLinkService deepLinks;
   final AuthController auth;
   final SyncController sync;
   final LeagueController league;
@@ -36,6 +42,8 @@ class AppDependencies {
     return AppDependencies._(
       MatchService(api),
       ClubService(api),
+      LiveService(api),
+      DeepLinkService(),
       AuthController(AuthService(api, tokens), leagues, api),
       SyncController(SyncService(api, db)),
       LeagueController(leagues),
@@ -46,6 +54,10 @@ class AppDependencies {
   MatchController matchController(String matchId) => MatchController(_matches, sync, matchId);
 
   ClubController clubController(String clubId) => ClubController(_clubs, sync, clubId);
+
+  LiveMatchController liveMatchController(String matchId) => LiveMatchController(_live, matchId);
+
+  CostreamController costreamController(String sessionId) => CostreamController(_live, sessionId);
 }
 
 class AppScope extends InheritedWidget {

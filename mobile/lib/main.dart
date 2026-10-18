@@ -1,7 +1,12 @@
-// App entry: builds dependencies, restores the session, starts sync and applies the tenant theme
+// App entry: builds dependencies, restores the session, starts sync, applies the tenant theme and routes nascon:// deep links
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
+import 'models/liveModel.dart';
 import 'screens/home/homeScreen.dart';
+import 'screens/live/costreamScreen.dart';
+import 'screens/live/liveMatchScreen.dart';
 import 'screens/login/loginScreen.dart';
 import 'state/appScope.dart';
 import 'theme/appTheme.dart';
@@ -14,8 +19,44 @@ Future<void> main() async {
   runApp(AppScope(deps: deps, child: const NasconApp()));
 }
 
-class NasconApp extends StatelessWidget {
+class NasconApp extends StatefulWidget {
   const NasconApp({super.key});
+
+  @override
+  State<NasconApp> createState() => _NasconAppState();
+}
+
+class _NasconAppState extends State<NasconApp> {
+  final _navigator = GlobalKey<NavigatorState>();
+  StreamSubscription<DeepLinkTarget>? _links;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_links != null) return;
+    final deepLinks = AppScope.of(context).deepLinks;
+    _links = deepLinks.links.listen(_open);
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final initial = await deepLinks.initialLink();
+      if (initial != null) _open(initial);
+    });
+  }
+
+  @override
+  void dispose() {
+    _links?.cancel();
+    super.dispose();
+  }
+
+  void _open(DeepLinkTarget target) {
+    final Widget? screen = switch (target.kind) {
+      LinkKind.match => LiveMatchScreen(matchId: target.id),
+      LinkKind.costream => CostreamScreen(sessionId: target.id),
+      _ => null,
+    };
+    if (screen == null) return;
+    _navigator.currentState?.push(MaterialPageRoute(builder: (_) => screen));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -23,6 +64,7 @@ class NasconApp extends StatelessWidget {
     return ListenableBuilder(
       listenable: auth,
       builder: (context, _) => MaterialApp(
+        navigatorKey: _navigator,
         title: 'NaSCon League',
         debugShowCheckedModeBanner: false,
         theme: buildAppTheme(auth.brandColor),

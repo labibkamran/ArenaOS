@@ -1,0 +1,83 @@
+// Co-Stream screen opened by nascon://stream/{session} deep links: split-view broadcasters, host badge and unified chat
+import 'package:flutter/material.dart';
+
+import '../../components/layout/appTopBar.dart';
+import '../../components/layout/auroraCanvas.dart';
+import '../../components/live/chatPanel.dart';
+import '../../components/live/costreamGrid.dart';
+import '../../components/shared/messageView.dart';
+import '../../components/shared/sectionCard.dart';
+import '../../state/appScope.dart';
+import '../../state/live/costreamController.dart';
+import '../../theme/appTheme.dart';
+
+class CostreamScreen extends StatefulWidget {
+  const CostreamScreen({super.key, required this.sessionId});
+
+  final String sessionId;
+
+  @override
+  State<CostreamScreen> createState() => _CostreamScreenState();
+}
+
+class _CostreamScreenState extends State<CostreamScreen> {
+  CostreamController? _controller;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _controller ??= AppScope.of(context).costreamController(widget.sessionId)..load();
+  }
+
+  @override
+  void dispose() {
+    _controller?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = _controller!;
+    final signedIn = AppScope.of(context).auth.isSignedIn;
+    return Semantics(
+      identifier: 'costream-screen',
+      child: Scaffold(
+        appBar: const AppTopBar(title: 'Co-Stream'),
+        body: AuroraCanvas(
+          child: ListenableBuilder(
+            listenable: Listenable.merge([controller, controller.chat]),
+            builder: (context, _) {
+              final session = controller.session;
+              if (controller.loading && session == null) return const MessageView.loading(title: 'Joining the co-stream…');
+              return RefreshIndicator(
+                onRefresh: controller.load,
+                child: ListView(padding: const EdgeInsets.all(AppSpacing.md), children: [
+                  if (session == null)
+                    MessageView(icon: Icons.live_tv_rounded, title: 'Co-stream not live yet', message: controller.error, actionLabel: 'Check again', onAction: controller.load)
+                  else
+                    SectionCard(
+                      title: session.status == 'active' ? 'Live co-stream' : 'Co-stream ended',
+                      subtitle: 'Host: ${session.activeHost ?? 'none'} · ${session.participants.length} on air',
+                      child: CostreamGrid(participants: session.participants, activeHost: session.activeHost, layout: session.layout),
+                    ),
+                  const SizedBox(height: AppSpacing.md),
+                  SectionCard(
+                    title: 'Audience chat',
+                    subtitle: 'One room shared by hosts and viewers',
+                    child: ChatPanel(
+                      messages: controller.chat.messages,
+                      canPost: signedIn,
+                      sending: controller.chat.sending,
+                      notice: controller.chat.notice,
+                      onSend: controller.chat.send,
+                    ),
+                  ),
+                ]),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+}
