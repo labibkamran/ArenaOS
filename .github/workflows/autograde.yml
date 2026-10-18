@@ -1,0 +1,74 @@
+# Part II autograde: unit/integration tests, full compose stack, contract probes, Selenium Grid 4 node check + suite, k6 smoke
+name: autograde
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  autograde:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DAY1_SALT: ${{ secrets.DAY1_SALT || 'ci-day1-salt-000' }}
+      DAY2_SALT: ${{ secrets.DAY2_SALT || 'ci-day2-salt-000' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Unit and integration tests with coverage
+        run: |
+          npm ci
+          ./run_tests.sh
+
+      - name: Bring up the full stack
+        run: |
+          docker compose up -d --build
+          for i in $(seq 1 60); do curl -fsS http://localhost:8080/health && break; sleep 2; done
+          curl -fsS http://localhost:8080/health
+
+      - name: Backend contract probes
+        run: |
+          curl -fsS -X POST http://localhost:8080/audit/v1/reset -H 'Content-Type: application/json' -d '{}' > /dev/null
+          curl -fsS http://localhost:8080/audit/v1/qr/match-m1 | grep -q '"/web/matches/match-m1/live"'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/q/m1-live)" = "302"
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://localhost:8080/api/v1/chat -H 'Authorization: Bearer guest_anon_tok_7721' -H 'Content-Type: application/json' -d '{}')" = "403"
+          curl -fsS -X POST http://localhost:8080/audit/v1/stream/key -H 'Content-Type: application/json' \
+            -d '{"action":"rotate","player_id":"player-alpha-1","stream_key_override":"sk_live_9f83a1b2c3d4e5f6"}' | grep -q '"status":"active"'
+          curl -fsS -i http://localhost:8080/metrics | grep -qi 'content-type: text/plain; version=0.0.4'
+
+      - name: Selenium Grid 4 node verification
+        run: |
+          for i in $(seq 1 60); do
+            curl -fsS http://localhost:4444/status | python3 -c 'import json,sys; v=json.load(sys.stdin)["value"]; sys.exit(0 if v["ready"] and len(v["nodes"])>=3 else 1)' && break
+            sleep 2
+          done
+          curl -fsS http://localhost:4444/status | python3 -c 'import json,sys; v=json.load(sys.stdin)["value"]; assert v["ready"] and len(v["nodes"])>=3, v'
+
+      - name: Selenium guest web suite (3 parallel sessions)
+        run: |
+          pip install selenium pytest pytest-xdist
+          WEB_BASE_URL=http://backend:8080 pytest -n 3 tests/selenium/ --junitxml=tests/reports/selenium-report.xml
+
+      - name: k6 smoke (exact Part II load profile)
+        run: |
+          docker run --rm --network host -v "$PWD:/work" -w /work grafana/k6:0.54.0 run --summary-export=tests/reports/k6-summary.json tests/k6_load.js
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports
+          path: |
+            tests/reports/
+            COVERAGE.json
+            COVERAGE_DAY2.json
+
+      - name: Stack logs on failure
+        if: failure()
+        run: docker compose logs --tail 200 api mediamtx selenium-hub
