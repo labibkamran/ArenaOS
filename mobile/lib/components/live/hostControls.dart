@@ -33,6 +33,12 @@ class HostControls extends StatefulWidget {
 class _HostControlsState extends State<HostControls> {
   final Set<String> _invited = {};
 
+  @override
+  void didUpdateWidget(covariant HostControls oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _invited.removeAll(widget.session.participants);
+  }
+
   Future<void> _confirmKick(String playerId) async {
     final confirmed = await showModalBottomSheet<bool>(
       context: context,
