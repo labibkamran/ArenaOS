@@ -8,6 +8,7 @@ import '../../components/layout/auroraCanvas.dart';
 import '../../components/match/matchHero.dart';
 import '../../components/shared/sectionCard.dart';
 import '../../components/match/scoringPanel.dart';
+import '../../components/match/watchLiveCard.dart';
 import '../../components/shared/messageView.dart';
 import '../../components/shared/noticeBanner.dart';
 import '../../models/matchModel.dart';
@@ -171,6 +172,10 @@ class _MatchScreenState extends State<MatchScreen> {
                 padding: const EdgeInsets.only(bottom: AppSpacing.xl),
                 children: [
                   MatchHero(match: summary, isLiveConnected: controller.isLive),
+                  WatchLiveCard(
+                    isLive: summary.isLive,
+                    onOpen: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => LiveMatchScreen(matchId: widget.matchId))),
+                  ),
                   if (controller.fromCache) const NoticeBanner(message: 'You are offline. Showing the last saved score.'),
                   if (pending.isNotEmpty)
                     NoticeBanner(message: '${pending.length} scoring change(s) pending. They sync when you are back online.'),
