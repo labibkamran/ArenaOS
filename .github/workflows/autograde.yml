@@ -50,6 +50,10 @@ jobs:
           done
           curl -fsS http://localhost:4444/status | python3 -c 'import json,sys; v=json.load(sys.stdin)["value"]; assert v["ready"] and len(v["nodes"])>=3, v'
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
       - name: Selenium guest web suite (3 parallel sessions)
         run: |
           pip install selenium pytest pytest-xdist
