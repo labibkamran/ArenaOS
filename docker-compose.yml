@@ -45,6 +45,7 @@ services:
       MTX_AUTHMETHOD: http
       MTX_AUTHHTTPADDRESS: http://api:8080/media/auth
       MTX_WEBRTCADDITIONALHOSTS: ${MEDIA_LAN_HOST:-}
+      MTX_WEBRTCLOCALTCPADDRESS: ":8189"
       MTX_PATHDEFAULTS_RECORD: "yes"
       MTX_PATHDEFAULTS_RECORDPATH: /recordings/%path/%Y-%m-%d_%H-%M-%S-%f
       MTX_PATHDEFAULTS_RECORDSEGMENTDURATION: 60s
@@ -56,6 +57,7 @@ services:
       - "8888:8888"
       - "8889:8889"
       - "8189:8189/udp"
+      - "8189:8189/tcp"
     restart: unless-stopped
 
   api:
