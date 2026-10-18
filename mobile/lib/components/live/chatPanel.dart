@@ -5,7 +5,14 @@ import '../../models/liveModel.dart';
 import '../../theme/appTheme.dart';
 
 class ChatPanel extends StatefulWidget {
-  const ChatPanel({super.key, required this.messages, required this.canPost, required this.sending, required this.onSend, this.notice});
+  const ChatPanel({
+    super.key,
+    required this.messages,
+    required this.canPost,
+    required this.sending,
+    required this.onSend,
+    this.notice,
+  });
 
   final List<ChatMessage> messages;
   final bool canPost;
@@ -34,53 +41,108 @@ class _ChatPanelState extends State<ChatPanel> {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final recent = widget.messages.reversed.take(30).toList();
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Semantics(
-        identifier: 'chat-list',
-        container: true,
-        child: recent.isEmpty
-            ? Padding(padding: const EdgeInsets.all(AppSpacing.md), child: Text('No messages yet.', style: text.bodyMedium?.copyWith(color: AppColors.muted)))
-            : Column(
-                children: [
-                  for (final message in recent)
-                    ListTile(
-                      dense: true,
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(message.sender, style: text.labelMedium?.copyWith(color: AppColors.steel, fontWeight: FontWeight.w700)),
-                      subtitle: Text(message.text, style: text.bodyMedium?.copyWith(color: AppColors.ink)),
-                    ),
-                ],
-              ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        0,
+        AppSpacing.md,
+        AppSpacing.md,
       ),
-      if (widget.notice != null)
-        Padding(padding: const EdgeInsets.only(top: AppSpacing.sm), child: Text(widget.notice!, style: text.bodySmall?.copyWith(color: AppColors.danger))),
-      const SizedBox(height: AppSpacing.sm),
-      if (widget.canPost)
-        Row(children: [
-          Expanded(
-            child: Semantics(
-              identifier: 'chat-input',
-              child: TextField(
-                controller: _input,
-                maxLength: 500,
-                textInputAction: TextInputAction.send,
-                onSubmitted: (_) => _submit(),
-                decoration: const InputDecoration(labelText: 'Message', counterText: ''),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            identifier: 'chat-list',
+            container: true,
+            child: recent.isEmpty
+                ? Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: AppSpacing.sm,
+                    ),
+                    child: Text(
+                      'No messages yet.',
+                      style: text.bodyMedium?.copyWith(color: AppColors.muted),
+                    ),
+                  )
+                : Column(
+                    children: [
+                      for (final message in recent)
+                        ListTile(
+                          dense: true,
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(
+                            message.sender,
+                            style: text.labelMedium?.copyWith(
+                              color: AppColors.steel,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          subtitle: Text(
+                            message.text,
+                            style: text.bodyMedium?.copyWith(
+                              color: AppColors.ink,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+          ),
+          if (widget.notice != null)
+            Padding(
+              padding: const EdgeInsets.only(top: AppSpacing.sm),
+              child: Text(
+                widget.notice!,
+                style: text.bodySmall?.copyWith(color: AppColors.danger),
               ),
             ),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          Semantics(
-            identifier: 'chat-send',
-            child: FilledButton(
-              onPressed: widget.sending ? null : _submit,
-              style: FilledButton.styleFrom(minimumSize: const Size(AppSpacing.minTouch, AppSpacing.minTouch)),
-              child: widget.sending ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Text('Send'),
+          const SizedBox(height: AppSpacing.sm),
+          if (widget.canPost)
+            Row(
+              children: [
+                Expanded(
+                  child: Semantics(
+                    identifier: 'chat-input',
+                    child: TextField(
+                      controller: _input,
+                      maxLength: 500,
+                      textInputAction: TextInputAction.send,
+                      onSubmitted: (_) => _submit(),
+                      decoration: const InputDecoration(
+                        labelText: 'Message',
+                        counterText: '',
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Semantics(
+                  identifier: 'chat-send',
+                  child: FilledButton(
+                    onPressed: widget.sending ? null : _submit,
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(
+                        AppSpacing.minTouch,
+                        AppSpacing.minTouch,
+                      ),
+                    ),
+                    child: widget.sending
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Text('Send'),
+                  ),
+                ),
+              ],
+            )
+          else
+            Text(
+              'Sign in to join the chat. Guests can follow along.',
+              style: text.bodySmall?.copyWith(color: AppColors.muted),
             ),
-          ),
-        ])
-      else
-        Text('Sign in to join the chat. Guests can follow along.', style: text.bodySmall?.copyWith(color: AppColors.muted)),
-    ]);
+        ],
+      ),
+    );
   }
 }

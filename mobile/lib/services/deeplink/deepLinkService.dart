@@ -21,7 +21,9 @@ class DeepLinkService {
 
   Future<DeepLinkTarget?> initialLink() async {
     try {
-      return DeepLinkTarget.parse(await _channel.invokeMethod<String>('initialLink'));
+      return DeepLinkTarget.parse(
+        await _channel.invokeMethod<String>('initialLink'),
+      );
     } on MissingPluginException {
       return null;
     }

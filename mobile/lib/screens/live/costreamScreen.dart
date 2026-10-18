@@ -26,7 +26,8 @@ class _CostreamScreenState extends State<CostreamScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _controller ??= AppScope.of(context).costreamController(widget.sessionId)..load();
+    _controller ??= AppScope.of(context).costreamController(widget.sessionId)
+      ..load();
   }
 
   @override
@@ -48,31 +49,58 @@ class _CostreamScreenState extends State<CostreamScreen> {
             listenable: Listenable.merge([controller, controller.chat]),
             builder: (context, _) {
               final session = controller.session;
-              if (controller.loading && session == null) return const MessageView.loading(title: 'Joining the co-stream…');
+              if (controller.loading && session == null) {
+                return const MessageView.loading(
+                  title: 'Joining the co-stream…',
+                );
+              }
               return RefreshIndicator(
                 onRefresh: controller.load,
-                child: ListView(padding: const EdgeInsets.all(AppSpacing.md), children: [
-                  if (session == null)
-                    MessageView(icon: Icons.live_tv_rounded, title: 'Co-stream not live yet', message: controller.error, actionLabel: 'Check again', onAction: controller.load)
-                  else
+                child: ListView(
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+                  children: [
+                    if (session == null)
+                      MessageView(
+                        icon: Icons.live_tv_rounded,
+                        title: 'Co-stream not live yet',
+                        message: controller.error,
+                        actionLabel: 'Check again',
+                        onAction: controller.load,
+                      )
+                    else
+                      SectionCard(
+                        title: session.status == 'active'
+                            ? 'Live co-stream'
+                            : 'Co-stream ended',
+                        subtitle:
+                            'Host: ${session.activeHost ?? 'none'} · ${session.participants.length} on air',
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(
+                            AppSpacing.md,
+                            AppSpacing.sm,
+                            AppSpacing.md,
+                            AppSpacing.md,
+                          ),
+                          child: CostreamGrid(
+                            participants: session.participants,
+                            activeHost: session.activeHost,
+                            layout: session.layout,
+                          ),
+                        ),
+                      ),
                     SectionCard(
-                      title: session.status == 'active' ? 'Live co-stream' : 'Co-stream ended',
-                      subtitle: 'Host: ${session.activeHost ?? 'none'} · ${session.participants.length} on air',
-                      child: CostreamGrid(participants: session.participants, activeHost: session.activeHost, layout: session.layout),
+                      title: 'Audience chat',
+                      subtitle: 'One room shared by hosts and viewers',
+                      child: ChatPanel(
+                        messages: controller.chat.messages,
+                        canPost: signedIn,
+                        sending: controller.chat.sending,
+                        notice: controller.chat.notice,
+                        onSend: controller.chat.send,
+                      ),
                     ),
-                  const SizedBox(height: AppSpacing.md),
-                  SectionCard(
-                    title: 'Audience chat',
-                    subtitle: 'One room shared by hosts and viewers',
-                    child: ChatPanel(
-                      messages: controller.chat.messages,
-                      canPost: signedIn,
-                      sending: controller.chat.sending,
-                      notice: controller.chat.notice,
-                      onSend: controller.chat.send,
-                    ),
-                  ),
-                ]),
+                  ],
+                ),
               );
             },
           ),

@@ -26,7 +26,8 @@ class _LiveMatchScreenState extends State<LiveMatchScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _controller ??= AppScope.of(context).liveMatchController(widget.matchId)..load();
+    _controller ??= AppScope.of(context).liveMatchController(widget.matchId)
+      ..load();
   }
 
   @override
@@ -35,7 +36,9 @@ class _LiveMatchScreenState extends State<LiveMatchScreen> {
     super.dispose();
   }
 
-  String _statusText(String status) => status == 'in_progress' ? 'LIVE' : status.replaceAll('_', ' ').toUpperCase();
+  String _statusText(String status) => status == 'in_progress'
+      ? 'LIVE'
+      : status.replaceAll('_', ' ').toUpperCase();
 
   @override
   Widget build(BuildContext context) {
@@ -50,25 +53,49 @@ class _LiveMatchScreenState extends State<LiveMatchScreen> {
             listenable: Listenable.merge([controller, controller.chat]),
             builder: (context, _) {
               final score = controller.score;
-              if (controller.loading) return const MessageView.loading(title: 'Opening the match…');
-              if (score == null) {
-                return MessageView(icon: Icons.wifi_off_rounded, title: 'Match unavailable', message: controller.error, actionLabel: 'Retry', onAction: controller.load);
+              if (controller.loading) {
+                return const MessageView.loading(title: 'Opening the match…');
               }
-              return ListView(padding: const EdgeInsets.all(AppSpacing.md), children: [
-                LiveScoreboard(homeName: score.homeName, awayName: score.awayName, scoreText: score.scoreText, statusText: _statusText(score.status), isLive: score.isLive),
-                const SizedBox(height: AppSpacing.md),
-                SectionCard(
-                  title: 'Live chat',
-                  subtitle: signedIn ? 'Messages are moderated before they appear.' : 'Watching as a guest',
-                  child: ChatPanel(
-                    messages: controller.chat.messages,
-                    canPost: signedIn,
-                    sending: controller.chat.sending,
-                    notice: controller.chat.notice,
-                    onSend: controller.chat.send,
+              if (score == null) {
+                return MessageView(
+                  icon: Icons.wifi_off_rounded,
+                  title: 'Match unavailable',
+                  message: controller.error,
+                  actionLabel: 'Retry',
+                  onAction: controller.load,
+                );
+              }
+              return ListView(
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.md,
+                    ),
+                    child: LiveScoreboard(
+                      homeName: score.homeName,
+                      awayName: score.awayName,
+                      scoreText: score.scoreText,
+                      statusText: _statusText(score.status),
+                      isLive: score.isLive,
+                    ),
                   ),
-                ),
-              ]);
+                  const SizedBox(height: AppSpacing.sm),
+                  SectionCard(
+                    title: 'Live chat',
+                    subtitle: signedIn
+                        ? 'Messages are moderated before they appear.'
+                        : 'Watching as a guest',
+                    child: ChatPanel(
+                      messages: controller.chat.messages,
+                      canPost: signedIn,
+                      sending: controller.chat.sending,
+                      notice: controller.chat.notice,
+                      onSend: controller.chat.send,
+                    ),
+                  ),
+                ],
+              );
             },
           ),
         ),

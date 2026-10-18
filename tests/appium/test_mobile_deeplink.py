@@ -20,8 +20,9 @@ def open_link(mobile, url):
 
 
 def wait_for_id(mobile, resource_id, timeout=6):
+    locator = f'//*[@resource-id="{resource_id}"]'
     return WebDriverWait(mobile, timeout, poll_frequency=0.2).until(
-        lambda d: d.find_element(AppiumBy.ID, resource_id) if d.find_elements(AppiumBy.ID, resource_id) else False
+        lambda d: d.find_element(AppiumBy.XPATH, locator) if d.find_elements(AppiumBy.XPATH, locator) else False
     )
 
 

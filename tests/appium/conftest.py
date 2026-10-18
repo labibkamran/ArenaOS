@@ -27,6 +27,7 @@ def mobile():
     options.app_activity = ".MainActivity"
     options.no_reset = True
     options.new_command_timeout = 120
+    options.system_port = int(os.environ.get("APPIUM_SYSTEM_PORT", "8210"))
     if os.environ.get("ANDROID_UDID"):
         options.udid = os.environ["ANDROID_UDID"]
     session = webdriver.Remote(APPIUM_URL, options=options)

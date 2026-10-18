@@ -9,7 +9,8 @@ import '../shared/errorText.dart';
 import 'chatController.dart';
 
 class CostreamController extends ChangeNotifier {
-  CostreamController(this._service, this.sessionId) : chat = ChatController(_service);
+  CostreamController(this._service, this.sessionId)
+    : chat = ChatController(_service);
 
   final LiveService _service;
   final String sessionId;
@@ -30,7 +31,9 @@ class CostreamController extends ChangeNotifier {
       loading = false;
       notifyListeners();
     }
-    if (chat.roomId == null) unawaited(chat.open(session?.chatRoomId ?? 'chat-$sessionId'));
+    if (chat.roomId == null) {
+      unawaited(chat.open(session?.chatRoomId ?? 'chat-$sessionId'));
+    }
   }
 
   @override

@@ -9,7 +9,8 @@ import '../shared/errorText.dart';
 import 'chatController.dart';
 
 class LiveMatchController extends ChangeNotifier {
-  LiveMatchController(this._service, this.matchId) : chat = ChatController(_service);
+  LiveMatchController(this._service, this.matchId)
+    : chat = ChatController(_service);
 
   final LiveService _service;
   final String matchId;

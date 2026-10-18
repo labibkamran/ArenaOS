@@ -68,7 +68,9 @@ class _NasconAppState extends State<NasconApp> {
         title: 'NaSCon League',
         debugShowCheckedModeBanner: false,
         theme: buildAppTheme(auth.brandColor),
-        home: auth.isSignedIn ? HomeScreen(key: ValueKey(auth.user!.userId)) : const LoginScreen(),
+        home: auth.isSignedIn
+            ? HomeScreen(key: ValueKey(auth.user!.userId))
+            : const LoginScreen(),
       ),
     );
   }
