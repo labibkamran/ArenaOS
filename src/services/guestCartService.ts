@@ -156,3 +156,9 @@ export async function mergeGuestCart(request: CartMergeRequest): Promise<Record<
     return response;
   });
 }
+
+export async function mergeStagedCart(guestToken: string, userId: string): Promise<Record<string, unknown>> {
+  const staged = await pool.query("SELECT variant_id, quantity FROM guest_cart_items WHERE guest_token = $1 ORDER BY variant_id", [guestToken]);
+  if (staged.rowCount === 0) return { guest_token: guestToken, cart_merged: false, active_cart: await loadActiveCart(pool, userId) };
+  return mergeGuestCart({ guest_token: guestToken, registered_user_id: userId, guest_cart: staged.rows, test_write_block: false });
+}

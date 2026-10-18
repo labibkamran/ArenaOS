@@ -17,7 +17,18 @@ import {
   postSync,
   streamMatch,
 } from "../controllers/mobileController";
-import { getChatHistory, getGuestCart, postChat, postGuestCartItem, postGuestToken } from "../controllers/guestController";
+import {
+  getChatHistory,
+  getGuestCart,
+  getGuestClub,
+  getGuestCostream,
+  getGuestMatch,
+  getGuestPlayer,
+  postCartMerge,
+  postChat,
+  postGuestCartItem,
+  postGuestToken,
+} from "../controllers/guestController";
 import { requireAuth } from "../middleware/authenticate";
 import { rollingWindowLimiter } from "../middleware/rateLimiter";
 
@@ -46,3 +57,8 @@ apiRoutes.get("/guest/cart", getGuestCart);
 apiRoutes.post("/guest/cart", postGuestCartItem);
 apiRoutes.get("/chat/:room_id", getChatHistory);
 apiRoutes.post("/chat", requireAuth, postChat);
+apiRoutes.post("/cart/merge", requireAuth, postCartMerge);
+apiRoutes.get("/guest/matches/:match_id", getGuestMatch);
+apiRoutes.get("/guest/costream/:session_id", getGuestCostream);
+apiRoutes.get("/guest/players/:player_id", getGuestPlayer);
+apiRoutes.get("/guest/clubs/:club_id", getGuestClub);

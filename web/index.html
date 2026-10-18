@@ -1,0 +1,94 @@
+<!doctype html>
+<!-- Guest Web Player shell served for every /web/* route; all nine contract data-testid hooks exist in the static markup -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0F172A" />
+    <title>NaSCon Live</title>
+    <link rel="stylesheet" href="/web/assets/styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#chat-input">Skip to chat</a>
+    <header class="topbar">
+      <a class="brand" href="/web/matches/match-m1/live">NaSCon <span>Live</span></a>
+      <p class="viewer-state" id="viewer-state">Watching as guest</p>
+      <button type="button" class="cart-chip" id="cart-button" aria-label="Guest cart">
+        <span aria-hidden="true">Cart</span>
+        <span class="cart-count" data-testid="guest-cart-count" id="guest-cart-count">0</span>
+      </button>
+    </header>
+
+    <main class="layout">
+      <section class="stage" aria-labelledby="match-title">
+        <div class="player" data-testid="guest-video-player" id="guest-video-player" role="region" aria-label="Live video player">
+          <video id="video" playsinline muted aria-label="Live match video"></video>
+          <div class="player-offline" id="player-offline">
+            <p class="offline-title" id="offline-title">Broadcast starting soon</p>
+            <p class="offline-body" id="offline-body">The score below updates live while the video connects.</p>
+          </div>
+          <div class="overlay" aria-hidden="false">
+            <span class="live-pill" id="status-pill">LIVE</span>
+            <div class="scoreboard">
+              <span class="team" id="home-name">Home</span>
+              <span class="score" data-testid="live-score-banner" id="live-score-banner" role="status" aria-live="polite" aria-label="Live score">0 - 0</span>
+              <span class="team" id="away-name">Away</span>
+            </div>
+          </div>
+        </div>
+        <div class="player-controls" role="group" aria-label="Media controls">
+          <button type="button" id="play-toggle" aria-label="Play video">Play</button>
+          <button type="button" id="mute-toggle" aria-label="Unmute video">Unmute</button>
+          <button type="button" id="fullscreen-toggle" aria-label="Enter full screen">Full screen</button>
+        </div>
+        <h1 class="match-title" id="match-title">Loading match…</h1>
+        <p class="match-meta" id="match-meta"></p>
+      </section>
+
+      <aside class="side">
+        <section class="card merch" data-testid="pinned-merch-card" id="pinned-merch-card" aria-labelledby="merch-title">
+          <p class="eyebrow">Pinned by the club</p>
+          <h2 id="merch-title">Official merchandise</h2>
+          <p class="price" id="merch-price"></p>
+          <div class="size-row">
+            <label for="merch-size">Size</label>
+            <select id="merch-size"></select>
+          </div>
+          <button type="button" class="primary" data-testid="add-to-guest-cart-btn" id="add-to-guest-cart-btn">Add to cart</button>
+          <button type="button" class="secondary" id="checkout-btn">Proceed to checkout</button>
+          <p class="hint" id="cart-feedback" role="status" aria-live="polite"></p>
+        </section>
+
+        <section class="card chat" aria-labelledby="chat-title">
+          <h2 id="chat-title">Live chat</h2>
+          <ul class="chat-list" data-testid="chat-message-list" id="chat-message-list" aria-live="polite" aria-label="Chat messages" tabindex="0"></ul>
+          <form class="chat-form" id="chat-form" novalidate>
+            <label class="sr-only" for="chat-input">Chat message</label>
+            <input data-testid="chat-input-field" id="chat-input" name="message" type="text" maxlength="500" autocomplete="off" placeholder="Say something about the match" />
+            <button type="submit" class="primary" data-testid="chat-send-btn" id="chat-send-btn">Send</button>
+          </form>
+          <p class="hint" id="chat-feedback" role="status" aria-live="polite"></p>
+        </section>
+      </aside>
+    </main>
+
+    <div class="modal-backdrop" data-testid="progressive-auth-modal" id="progressive-auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-title" hidden>
+      <form class="modal" id="auth-form" novalidate>
+        <h2 id="auth-title">Sign in to continue</h2>
+        <p class="modal-body" id="auth-reason">Guests can watch and fill a cart. Sign in to chat or check out — your cart comes with you.</p>
+        <label for="auth-email">Email</label>
+        <input id="auth-email" name="email" type="email" autocomplete="username" required />
+        <label for="auth-password">Password</label>
+        <input id="auth-password" name="password" type="password" autocomplete="current-password" required />
+        <p class="field-error" id="auth-error" role="alert"></p>
+        <div class="modal-actions">
+          <button type="button" class="secondary" id="auth-cancel">Keep watching</button>
+          <button type="submit" class="primary" id="auth-submit">Sign in</button>
+        </div>
+      </form>
+    </div>
+
+    <script src="/web/vendor/hls.min.js"></script>
+    <script src="/web/assets/app.js"></script>
+  </body>
+</html>

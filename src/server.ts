@@ -1,6 +1,7 @@
 // Process entry: waits for the database, migrates, seeds once and starts listening
 import { app } from "./app";
 import { env } from "./config/env";
+import { attachLiveSockets } from "./services/liveSocketService";
 import { isSeeded, migrate, resetBaseline } from "./services/resetService";
 
 async function waitForDatabase(attempts = 60): Promise<void> {
@@ -18,7 +19,8 @@ async function waitForDatabase(attempts = 60): Promise<void> {
 async function start(): Promise<void> {
   await waitForDatabase();
   if (!(await isSeeded())) await resetBaseline({ seed: 42, stock: {} });
-  app.listen(env.port, "0.0.0.0", () => console.log(`API listening on ${env.port}`));
+  const server = app.listen(env.port, "0.0.0.0", () => console.log(`API listening on ${env.port}`));
+  attachLiveSockets(server);
 }
 
 start().catch((error) => {

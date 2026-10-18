@@ -14,6 +14,7 @@ import { scoringRoutes } from "./routes/scoringRoutes";
 import { storeRoutes } from "./routes/storeRoutes";
 import { streamRoutes } from "./routes/streamRoutes";
 import { systemRoutes } from "./routes/systemRoutes";
+import { webRoutes } from "./routes/webRoutes";
 
 export const app = express();
 
@@ -31,6 +32,7 @@ app.use(offlineSyncRoutes);
 app.use(streamRoutes);
 app.use(qrRoutes);
 app.use(day2AuditRoutes);
+app.use(webRoutes);
 app.use("/api/v1", apiRoutes);
 app.use(notFoundHandler);
 app.use(errorHandler);

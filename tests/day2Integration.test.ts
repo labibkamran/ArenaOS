@@ -6,6 +6,9 @@ import { pool } from "../src/config/db";
 import { env } from "../src/config/env";
 import { migrate, resetBaseline } from "../src/services/resetService";
 import { signRecord } from "../src/services/signatureService";
+import { attachLiveSockets } from "../src/services/liveSocketService";
+import { AddressInfo } from "net";
+import { WebSocket } from "ws";
 
 const hasDatabase = Boolean(process.env.DATABASE_URL);
 const api = request(app);
@@ -343,6 +346,86 @@ describe.skipIf(!hasDatabase)("Part II integration", () => {
       const token = await pool.query("SELECT status, merged_user_id FROM guest_tokens WHERE guest_token = 'guest_anon_tok_7721'");
       expect(token.rows[0]).toEqual({ status: "wiped", merged_user_id: null });
       expect((await api.delete("/audit/v1/privacy/user/nobody")).status).toBe(404);
+    });
+  });
+
+  describe("guest web player and live sockets", () => {
+    const testIds = [
+      "guest-video-player",
+      "live-score-banner",
+      "pinned-merch-card",
+      "add-to-guest-cart-btn",
+      "guest-cart-count",
+      "chat-message-list",
+      "chat-input-field",
+      "chat-send-btn",
+      "progressive-auth-modal",
+    ];
+
+    it("serves the shell with all nine data-testid hooks on live and co-stream routes", async () => {
+      for (const path of ["/web/matches/match-m1/live", "/web/costream/cs-session-101"]) {
+        const page = await api.get(path);
+        expect(page.status).toBe(200);
+        expect(page.headers["content-type"]).toContain("text/html");
+        for (const id of testIds) expect(page.text, `${path} ${id}`).toContain(`data-testid="${id}"`);
+        expect(page.text).toMatch(/data-testid="progressive-auth-modal"[^>]*hidden/);
+      }
+      expect((await api.get("/web/assets/app.js")).status).toBe(200);
+      expect((await api.get("/web/vendor/hls.min.js")).status).toBe(200);
+    });
+
+    it("exposes read-only guest views for match, co-stream, player and club", async () => {
+      const match = await api.get("/api/v1/guest/matches/match-m1");
+      expect(match.body).toMatchObject({ status: "in_progress", score_text: "1 - 0", chat_room_id: "chat-match-m1" });
+      expect(match.body.pinned_merch.variants.map((variant: { variant_id: string }) => variant.variant_id)).toEqual(["var-jersey-001-L", "var-jersey-001-M"]);
+      expect((await api.get("/api/v1/guest/costream/cs-none")).status).toBe(404);
+      await post("/audit/v1/costream/session", { session_id: "cs-session-101", host_player_id: "player-alpha-1", participants: ["player-alpha-1", "player-alpha-2"] });
+      expect((await api.get("/api/v1/guest/costream/cs-session-101")).body).toMatchObject({ chat_room_id: "chat-cs-session-101", participant_count: 2 });
+      expect((await api.get("/api/v1/guest/players/player-alpha-1")).body).toMatchObject({ club_name: "Alpha United", followers: 0 });
+      expect((await api.get("/api/v1/guest/clubs/club-beta-1")).body.players).toHaveLength(2);
+    });
+
+    it("lets a signed-in member chat and merges the staged guest cart once", async () => {
+      const issued = (await post("/api/v1/guest/token", {})).body.guest_token;
+      await api.post("/api/v1/guest/cart").set({ Authorization: `Bearer ${issued}` }).send({ variant_id: "var-jersey-001-L", quantity: 2 });
+      const login = await post("/api/v1/auth/login", { email: "player@nascon.test", password: "Nascon@26" });
+      const member = { Authorization: `Bearer ${login.body.token}` };
+      const merged = await api.post("/api/v1/cart/merge").set(member).send({ guest_token: issued });
+      expect(merged.body.active_cart).toMatchObject({ user_id: "player-alpha-1", total_items: 2 });
+      expect((await api.post("/api/v1/cart/merge").set(member).send({ guest_token: issued })).body.active_cart.total_items).toBe(2);
+      const chat = await api.post("/api/v1/chat").set(member).send({ chat_room_id: "chat-match-m1", text: "what a sc@m" });
+      expect(chat.status).toBe(201);
+      expect(chat.body.message).toMatchObject({ text: "what a ***", flagged: true });
+      const blocked = await api.post("/api/v1/chat").set(member).send({ chat_room_id: "chat-match-m1", text: "again" });
+      expect(blocked.status).toBe(403);
+    });
+
+    it("pushes a new score to 25 WebSocket clients within 500 ms", async () => {
+      const server = app.listen(0);
+      attachLiveSockets(server);
+      const port = (server.address() as AddressInfo).port;
+      const clients = await Promise.all(
+        Array.from({ length: 25 }, () => new Promise<{ socket: WebSocket; messages: string[] }>((resolve) => {
+          const socket = new WebSocket(`ws://127.0.0.1:${port}/ws/matches/match-m1`);
+          const messages: string[] = [];
+          socket.on("message", (data) => {
+            messages.push(String(data));
+            if (messages.length === 1) resolve({ socket, messages });
+          });
+        })),
+      );
+      expect(JSON.parse(clients[0].messages[0]).score_text).toBe("1 - 0");
+      const started = Date.now();
+      await post("/audit/v1/events", { event_id: "m1-goal-2", match_id: "match-m1", type: "score", payload: { team_id: "club-alpha-1", event_type: "goal" } });
+      await Promise.all(clients.map(({ messages }) => new Promise<void>((resolve) => {
+        const check = () => (messages.length > 1 ? resolve() : setTimeout(check, 5));
+        check();
+      })));
+      expect(Date.now() - started).toBeLessThan(500);
+      for (const { messages } of clients) expect(JSON.parse(messages[1]).score_text).toBe("2 - 0");
+      expect((await api.get("/metrics")).text).toContain("nascon_active_ws_connections 25");
+      clients.forEach(({ socket }) => socket.close());
+      await new Promise((resolve) => server.close(resolve));
     });
   });
 });
