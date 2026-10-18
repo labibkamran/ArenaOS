@@ -565,4 +565,28 @@ describe.skipIf(!hasDatabase)("Part II integration", () => {
       expect((await api.post(`/media/recordings?path=live/${key}&segment=${encodeURIComponent(segment)}`)).status).toBe(503);
     });
   });
+
+  describe("member live endpoints for the app", () => {
+    it("lets a player manage their own key, host a co-stream, scan a QR code and list players", async () => {
+      const login = await post("/api/v1/auth/login", { email: "player@nascon.test", password: "Nascon@26" });
+      const auth = { Authorization: `Bearer ${login.body.token}` };
+      const key = await api.post("/api/v1/stream/key").set(auth).send({ action: "generate" });
+      expect(key.status).toBe(201);
+      expect(key.body).toMatchObject({ player_id: "player-alpha-1", label: "NaSCon app", status: "active" });
+      const match = (await api.get("/api/v1/guest/matches/match-m1")).body;
+      expect(match.stream_path).toBe(`live/${key.body.stream_key}`);
+      const session = await api.post("/api/v1/costream").set(auth).send({});
+      expect(session.status).toBe(201);
+      expect(session.body).toMatchObject({ active_host: "player-alpha-1", participant_count: 1 });
+      const view = (await api.get(`/api/v1/guest/costream/${session.body.session_id}`)).body;
+      expect(view.participant_streams).toEqual({ "player-alpha-1": `live/${key.body.stream_key}` });
+      expect(view.controls).toEqual({ muted: [], spotlight: null });
+      const manager = await post("/api/v1/auth/login", { email: "manager@nascon.test", password: "Nascon@26" });
+      expect((await api.post("/api/v1/stream/key").set({ Authorization: `Bearer ${manager.body.token}` }).send({ action: "generate" })).status).toBe(403);
+      const scan = await api.get("/api/v1/guest/qr/m1-live");
+      expect(scan.body).toMatchObject({ entity_id: "match-m1", target_route: "/web/matches/match-m1/live", scan_count: 1 });
+      expect((await api.get("/api/v1/guest/qr/nope")).status).toBe(404);
+      expect((await api.get("/api/v1/guest/players")).body.players).toHaveLength(4);
+    });
+  });
 });

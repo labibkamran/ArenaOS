@@ -32,6 +32,7 @@ import {
   postGuestToken,
 } from "../controllers/guestController";
 import { postInvite, postJoin, postModerate } from "../controllers/costreamController";
+import { getPlayers, getScan, postMyCostream, postMyStreamKey } from "../controllers/memberLiveController";
 import { requireAuth } from "../middleware/authenticate";
 import { rollingWindowLimiter } from "../middleware/rateLimiter";
 
@@ -61,6 +62,10 @@ apiRoutes.post("/guest/cart", postGuestCartItem);
 apiRoutes.get("/chat/:room_id", getChatHistory);
 apiRoutes.post("/chat", requireAuth, postChat);
 apiRoutes.post("/cart/merge", requireAuth, postCartMerge);
+apiRoutes.post("/stream/key", requireAuth, postMyStreamKey);
+apiRoutes.post("/costream", requireAuth, postMyCostream);
+apiRoutes.get("/guest/qr/:short_code", getScan);
+apiRoutes.get("/guest/players", getPlayers);
 apiRoutes.post("/costream/:session_id/invites", requireAuth, postInvite);
 apiRoutes.post("/costream/:session_id/join", requireAuth, postJoin);
 apiRoutes.post("/costream/:session_id/moderate", requireAuth, postModerate);

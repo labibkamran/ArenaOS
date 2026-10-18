@@ -128,11 +128,14 @@ export async function resolveQr(entityId: string, options: { inspect: boolean; u
   return describe(entry);
 }
 
-export async function resolveShortCode(shortCode: string, userAgent: string | undefined): Promise<string> {
+export async function scanShortCode(shortCode: string, userAgent: string | undefined): Promise<Record<string, unknown>> {
   const mapping = await pool.query("SELECT entity_id FROM qr_codes WHERE short_code = $1", [shortCode]);
   if (mapping.rowCount === 0) throw new ApiError(404, "QR_NOT_FOUND", `No dynamic QR mapping for short code ${shortCode}.`, { short_code: shortCode });
-  const described = await resolveQr(mapping.rows[0].entity_id, { inspect: false, userAgent });
-  return described.target_route as string;
+  return resolveQr(mapping.rows[0].entity_id, { inspect: false, userAgent });
+}
+
+export async function resolveShortCode(shortCode: string, userAgent: string | undefined): Promise<string> {
+  return (await scanShortCode(shortCode, userAgent)).target_route as string;
 }
 
 export async function qrShortUrl(entityId: string): Promise<string> {
