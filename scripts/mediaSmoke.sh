@@ -8,7 +8,7 @@ LOG="$(mktemp -d)"
 
 publish() {
   timeout "$2" ffmpeg -hide_banner -loglevel error -re -f lavfi -i testsrc=size=640x360:rate=25 -f lavfi -i sine=frequency=440 \
-    -c:v libx264 -preset veryfast -tune zerolatency -g 25 -c:a aac -f flv "$RTMP/live/$1" >"$LOG/$1.log" 2>&1 || true
+    -c:v libx264 -pix_fmt yuv420p -profile:v baseline -preset veryfast -tune zerolatency -g 25 -c:a aac -f flv "$RTMP/live/$1" >"$LOG/$1.log" 2>&1 || true
 }
 
 active_streams() { curl -s "$API/metrics" | awk '/^nascon_active_streams_total/ {print $2}'; }
