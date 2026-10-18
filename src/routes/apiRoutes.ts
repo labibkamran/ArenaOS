@@ -17,6 +17,7 @@ import {
   postSync,
   streamMatch,
 } from "../controllers/mobileController";
+import { getChatHistory, getGuestCart, postChat, postGuestCartItem, postGuestToken } from "../controllers/guestController";
 import { requireAuth } from "../middleware/authenticate";
 import { rollingWindowLimiter } from "../middleware/rateLimiter";
 
@@ -40,3 +41,8 @@ apiRoutes.post("/sync", requireAuth, postSync);
 apiRoutes.get("/orders", requireAuth, getOrders);
 apiRoutes.post("/orders/:order_id/status", requireAuth, postOrderStatus);
 apiRoutes.post("/variants/:variant_id/price-schedule", requireAuth, postPriceSchedule);
+apiRoutes.post("/guest/token", postGuestToken);
+apiRoutes.get("/guest/cart", getGuestCart);
+apiRoutes.post("/guest/cart", postGuestCartItem);
+apiRoutes.get("/chat/:room_id", getChatHistory);
+apiRoutes.post("/chat", requireAuth, postChat);

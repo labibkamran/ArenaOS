@@ -10,7 +10,7 @@ import { checkout } from "../services/checkoutService";
 import { getClubProfile, getRosterOptions } from "../services/clubService";
 import { loadMatch } from "../services/eventService";
 import { getHome } from "../services/homeService";
-import { onMatchChanged } from "../services/liveHub";
+import { onMatchChanged, trackLiveConnection } from "../services/liveHub";
 import { getMatchView, leagueStandingsView, listLeagueFixtures, pinProduct } from "../services/matchViewService";
 import { syncOfflineActions } from "../services/offlineSyncService";
 import { authorize } from "../services/rbacPolicy";
@@ -52,10 +52,12 @@ export async function streamMatch(req: Request, res: Response): Promise<void> {
       .catch(() => undefined);
   };
   const unsubscribe = onMatchChanged(matchId, push);
+  const untrack = trackLiveConnection();
   const heartbeat = setInterval(() => res.write(": keep-alive\n\n"), 15_000);
   req.on("close", () => {
     clearInterval(heartbeat);
     unsubscribe();
+    untrack();
   });
 }
 

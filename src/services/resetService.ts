@@ -28,6 +28,7 @@ import {
   demoVariants,
 } from "../migrations/demoData";
 import { day2GuestTokens, day2Match, day2Pin, day2QrCodes } from "../migrations/day2Data";
+import { clearQrCache } from "./qrService";
 import { hashPassword } from "./passwordService";
 import { canonicalJson, signRecord } from "./signatureService";
 
@@ -74,6 +75,7 @@ export async function resetBaseline(options: ResetOptions): Promise<Record<strin
     await seedDemo(client);
     await seedDay2(client);
   });
+  clearQrCache();
   return stock;
 }
 

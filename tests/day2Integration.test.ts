@@ -103,4 +103,246 @@ describe.skipIf(!hasDatabase)("Part II integration", () => {
       expect((await post("/audit/v1/stream/key", { action: "rotate", player_id: "player-alpha-1", label: "" })).status).toBe(400);
     });
   });
+
+  describe("dynamic QR", () => {
+    it("resolves match-m1, counts scans unless inspected and signs the live route", async () => {
+      const first = await api.get("/audit/v1/qr/match-m1");
+      expect(first.status).toBe(200);
+      expect(first.body).toEqual({
+        entity_id: "match-m1",
+        entity_type: "match",
+        entity_status: "in_progress",
+        short_url: "http://localhost:8080/q/m1-live",
+        target_route: "/web/matches/match-m1/live",
+        deep_link_uri: "nascon://entity/match-m1",
+        scan_count: 1,
+        export_formats: {
+          svg: "http://localhost:8080/audit/v1/qr/match-m1/export.svg",
+          png: "http://localhost:8080/audit/v1/qr/match-m1/export.png",
+          pdf: "http://localhost:8080/audit/v1/qr/match-m1/export.pdf",
+        },
+        signature: sign("match-m1", { entity_id: "match-m1", short_url: "http://localhost:8080/q/m1-live", target_route: "/web/matches/match-m1/live" }),
+      });
+      expect((await api.get("/audit/v1/qr/match-m1?inspect=true")).body.scan_count).toBe(1);
+      const redirect = await api.get("/q/m1-live").set("User-Agent", "Mozilla/5.0 (Linux; Android 15) Mobile");
+      expect(redirect.status).toBe(302);
+      expect(redirect.headers.location).toBe("/web/matches/match-m1/live");
+      expect((await api.get("/audit/v1/qr/match-m1?inspect=true")).body.scan_count).toBe(2);
+      const buckets = await pool.query("SELECT device_family, scans FROM qr_scan_buckets WHERE entity_id = 'match-m1' ORDER BY device_family");
+      expect(buckets.rows).toEqual([
+        { device_family: "desktop", scans: 1 },
+        { device_family: "mobile", scans: 1 },
+      ]);
+    });
+
+    it("keeps the short URL but mutates the target route and signature as the match state changes", async () => {
+      const live = (await api.get("/audit/v1/qr/match-m1?inspect=true")).body;
+      await post("/audit/v1/events", { event_id: "m1-end", match_id: "match-m1", type: "match_end", payload: {} });
+      const done = (await api.get("/audit/v1/qr/match-m1?inspect=true")).body;
+      expect(done.short_url).toBe(live.short_url);
+      expect(done.target_route).toBe("/web/matches/match-m1/vod");
+      expect(done.signature).not.toBe(live.signature);
+      expect((await api.get("/audit/v1/qr/fx-alpha-04?inspect=true")).body.target_route).toBe("/web/matches/fx-alpha-04/preview");
+      await post("/audit/v1/events", { event_id: "fx4-pp", match_id: "fx-alpha-04", type: "match_postpone", payload: {} });
+      expect((await api.get("/audit/v1/qr/fx-alpha-04")).body.target_route).toBe("/web/matches/fx-alpha-04/notice?state=postponed");
+    });
+
+    it("routes players, clubs and co-streams, exports three formats and 404s unknown ids", async () => {
+      expect((await api.get("/audit/v1/qr/player-alpha-1")).body).toMatchObject({ short_url: "http://localhost:8080/q/p-alpha-1", target_route: "/web/players/player-alpha-1" });
+      expect((await api.get("/audit/v1/qr/club-alpha-1")).body.target_route).toBe("/web/clubs/club-alpha-1");
+      const generated = (await api.get("/audit/v1/qr/player-beta-2")).body;
+      expect(generated.short_url).toMatch(/^http:\/\/localhost:8080\/q\/q-[a-f0-9]{10}$/);
+      expect((await api.get(generated.short_url.replace("http://localhost:8080", ""))).headers.location).toBe("/web/players/player-beta-2");
+      const missing = await api.get("/audit/v1/qr/match-nope");
+      expect(missing.status).toBe(404);
+      expect(missing.body.error.code).toBe("QR_NOT_FOUND");
+      expect((await api.get("/q/unknown")).body.error.code).toBe("QR_NOT_FOUND");
+
+      const svg = await api.get("/audit/v1/qr/match-m1/export.svg").buffer(true);
+      expect(svg.headers["content-type"]).toBe("image/svg+xml");
+      expect(String(svg.body)).toMatch(/^<svg|^<\?xml/);
+      const png = await api.get("/audit/v1/qr/match-m1/export.png").buffer(true);
+      expect(png.headers["content-type"]).toBe("image/png");
+      expect(Buffer.from(png.body).subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a");
+      const pdf = await api.get("/audit/v1/qr/match-m1/export.pdf").buffer(true);
+      expect(pdf.headers["content-type"]).toBe("application/pdf");
+      expect(Buffer.from(pdf.body).subarray(0, 5).toString()).toBe("%PDF-");
+      expect((await api.get("/audit/v1/qr/match-m1/export.gif")).status).toBe(400);
+      expect((await api.get("/audit/v1/qr/nope/export.svg")).status).toBe(404);
+    });
+  });
+
+  describe("guest boundary and cart merge", () => {
+    const guest = { Authorization: "Bearer guest_anon_tok_7721" };
+    const merge = { guest_token: "guest_anon_tok_7721", registered_user_id: "player-alpha-1", guest_cart: [{ variant_id: "var-jersey-001-L", quantity: 1 }], test_write_block: true };
+
+    it("rejects guest writes on chat, checkout and events with GUEST_WRITE_FORBIDDEN", async () => {
+      for (const path of ["/api/v1/chat", "/audit/v1/checkout", "/audit/v1/events", "/api/v1/checkout", "/audit/v1/stream/key"]) {
+        const response = await api.post(path).set(guest).send({});
+        expect(response.status, path).toBe(403);
+        expect(response.body.error).toEqual({
+          code: "GUEST_WRITE_FORBIDDEN",
+          message: "Anonymous guest tokens cannot perform write mutations.",
+          details: { guest_token: "guest_anon_tok_7721" },
+        });
+      }
+      expect((await api.get("/audit/v1/qr/match-m1?inspect=true").set(guest)).status).toBe(200);
+      expect((await post("/api/v1/chat", { chat_room_id: "chat-x", text: "hi" })).status).toBe(401);
+    });
+
+    it("merges atomically, signs the result and replays idempotently", async () => {
+      const first = await post("/audit/v1/guest/cart-merge", merge);
+      expect(first.status).toBe(200);
+      expect(first.body).toEqual({
+        guest_token: "guest_anon_tok_7721",
+        write_block_verified: true,
+        write_rejection_code: 403,
+        cart_merged: true,
+        active_cart: {
+          user_id: "player-alpha-1",
+          currency: "PKR",
+          total_items: 1,
+          subtotal_minor: 450000,
+          items: [{ variant_id: "var-jersey-001-L", quantity: 1, unit_price_minor: 450000 }],
+        },
+        signature: sign("guest_anon_tok_7721", {
+          cart_merged: true,
+          guest_token: "guest_anon_tok_7721",
+          registered_user_id: "player-alpha-1",
+          total_items: 1,
+          write_rejection_code: 403,
+        }),
+      });
+      const replays = await Promise.all([post("/audit/v1/guest/cart-merge", merge), post("/audit/v1/guest/cart-merge", merge)]);
+      for (const replay of replays) {
+        expect(replay.status).toBe(200);
+        expect(replay.body.active_cart.total_items).toBe(1);
+        expect(replay.body.signature).toBe(first.body.signature);
+      }
+      const other = await post("/audit/v1/guest/cart-merge", { ...merge, registered_user_id: "player-alpha-2" });
+      expect(other.status).toBe(409);
+      expect(other.body.error.code).toBe("GUEST_TOKEN_ALREADY_MERGED");
+      expect((await api.get("/audit/v1/inventory/var-jersey-001-L")).body.stock).toBe(5);
+    });
+
+    it("sums into an existing cart line and enforces 400, 404 and stock order", async () => {
+      await post("/audit/v1/guest/cart-merge", { ...merge, guest_token: "guest_a", guest_cart: [{ variant_id: "var-jersey-001-L", quantity: 2 }] });
+      const summed = await post("/audit/v1/guest/cart-merge", { ...merge, guest_token: "guest_b", guest_cart: [{ variant_id: "var-jersey-001-L", quantity: 3 }] });
+      expect(summed.body.active_cart).toMatchObject({ total_items: 5, subtotal_minor: 2250000 });
+      const over = await post("/audit/v1/guest/cart-merge", { ...merge, guest_token: "guest_c" });
+      expect(over.status).toBe(409);
+      expect(over.body.error).toMatchObject({ code: "OUT_OF_STOCK", details: { variant_id: "var-jersey-001-L" } });
+      expect((await post("/audit/v1/guest/cart-merge", { ...merge, guest_token: "anon_1" })).status).toBe(400);
+      expect((await post("/audit/v1/guest/cart-merge", { ...merge, guest_cart: [] })).status).toBe(400);
+      expect((await post("/audit/v1/guest/cart-merge", { ...merge, registered_user_id: "player-zz" })).body.error.code).toBe("PLAYER_NOT_FOUND");
+      const variant = await post("/audit/v1/guest/cart-merge", { ...merge, guest_cart: [{ variant_id: "var-nope", quantity: 1 }] });
+      expect(variant.body.error.code).toBe("VARIANT_NOT_FOUND");
+      const noBlock = await post("/audit/v1/guest/cart-merge", { ...merge, guest_token: "guest_d", registered_user_id: "player-beta-1", test_write_block: false });
+      expect(noBlock.body).toMatchObject({ write_block_verified: false, write_rejection_code: null });
+    });
+
+    it("issues guest tokens and stages guest cart items", async () => {
+      const issued = await post("/api/v1/guest/token", {});
+      expect(issued.status).toBe(201);
+      expect(issued.body.guest_token).toMatch(/^guest_anon_tok_[a-f0-9]{12}$/);
+      const auth = { Authorization: `Bearer ${issued.body.guest_token}` };
+      const staged = await api.post("/api/v1/guest/cart").set(auth).send({ variant_id: "var-jersey-001-L", quantity: 1 });
+      expect(staged.body).toEqual({ guest_token: issued.body.guest_token, total_items: 1 });
+      expect((await api.get("/api/v1/guest/cart").set(auth)).body.total_items).toBe(1);
+      expect((await api.get("/api/v1/guest/cart")).status).toBe(401);
+    });
+  });
+
+  describe("co-stream sessions", () => {
+    const body = {
+      session_id: "cs-session-101",
+      host_player_id: "player-alpha-1",
+      participants: ["player-alpha-1", "player-alpha-2", "player-beta-1", "player-beta-2"],
+      layout: "grid_4",
+      simulate_host_drop: true,
+    };
+
+    it("creates with 201, replays with 200 and signs the six-key payload", async () => {
+      const created = await post("/audit/v1/costream/session", body);
+      expect(created.status).toBe(201);
+      expect(created.body).toMatchObject({ session_id: "cs-session-101", status: "active", active_host: "player-alpha-2", participant_count: 3 });
+      expect(created.body.signature).toBe(
+        sign("cs-session-101", {
+          active_host: "player-alpha-2",
+          handoff_occurred: true,
+          layout: "grid_4",
+          participant_count: 3,
+          session_id: "cs-session-101",
+          status: "active",
+        }),
+      );
+      const replay = await post("/audit/v1/costream/session", body);
+      expect(replay.status).toBe(200);
+      expect(replay.body.signature).toBe(created.body.signature);
+      expect((await api.get("/audit/v1/qr/cs-session-101")).body.target_route).toBe("/web/costream/cs-session-101");
+      const full = await post("/audit/v1/costream/session", { ...body, session_id: "cs-2", participants: [...body.participants, "player-alpha-1x"] });
+      expect(full.body.error.code).toBe("PLAYER_NOT_FOUND");
+      expect((await post("/audit/v1/costream/session", { ...body, participants: "x" })).status).toBe(400);
+    });
+  });
+
+  describe("moderation, DLQ, metrics and privacy", () => {
+    const probe = {
+      chat_room_id: "chat-cs-session-101",
+      incoming_messages: [
+        { message_id: "msg-1", sender: "user-guest-1", text: "Clean sports commentary" },
+        { message_id: "msg-2", sender: "user-spammer", text: "Watch this illegal stream b@d_w0rd now!" },
+        { message_id: "msg-3", sender: "user-flooder", text: "GOAL! AAAA!!!" },
+      ],
+      check_dlq: true,
+      simulate_failed_notifications: 0,
+    };
+
+    it("matches the contract example and survives ten concurrent moderators", async () => {
+      const responses = await Promise.all(Array.from({ length: 10 }, () => post("/audit/v1/moderation/test", probe)));
+      for (const response of responses) {
+        expect(response.status).toBe(200);
+        expect(response.body).toMatchObject({
+          chat_room_id: "chat-cs-session-101",
+          kicked_users: ["user-spammer"],
+          muted_users: ["user-flooder"],
+          dlq_status: { queue_depth: 0, undelivered_events: [] },
+        });
+        expect(response.body.filtered_messages[1].text).toBe("Watch this illegal stream *** now!");
+      }
+      const sanctions = await pool.query("SELECT user_id, kind FROM chat_sanctions ORDER BY user_id");
+      expect(sanctions.rows).toEqual([
+        { user_id: "user-flooder", kind: "muted" },
+        { user_id: "user-spammer", kind: "kicked" },
+      ]);
+      const history = await api.get("/api/v1/chat/chat-cs-session-101");
+      expect(history.body.messages.map((message: { message_id: string }) => message.message_id)).toEqual(["msg-1", "msg-2"]);
+    });
+
+    it("retries failed notifications into the DLQ and exposes Prometheus metrics", async () => {
+      const failed = await post("/audit/v1/moderation/test", { ...probe, incoming_messages: [], simulate_failed_notifications: 2 });
+      expect(failed.body.dlq_status.queue_depth).toBe(2);
+      expect(failed.body.dlq_status.undelivered_events[0]).toMatchObject({ attempts: 3 });
+      expect(failed.body.signature).toBe(sign("chat-cs-session-101", { chat_room_id: "chat-cs-session-101", flagged_count: 0, kicked_users: [], queue_depth: 2 }));
+      await api.get("/audit/v1/qr/match-m1");
+      const metrics = await api.get("/metrics");
+      expect(metrics.headers["content-type"]).toBe("text/plain; version=0.0.4");
+      for (const name of ["nascon_active_ws_connections", "nascon_active_streams_total", "nascon_stream_bitrate_kbps", "nascon_dlq_depth 2", "nascon_qr_scans_total 1"]) {
+        expect(metrics.text).toContain(name);
+      }
+    });
+
+    it("anonymizes a user and wipes linked guest tokens", async () => {
+      await post("/audit/v1/guest/cart-merge", { guest_token: "guest_anon_tok_7721", registered_user_id: "player-alpha-1", guest_cart: [{ variant_id: "var-jersey-001-L", quantity: 1 }] });
+      const erased = await api.delete("/audit/v1/privacy/user/player-alpha-1");
+      expect(erased.body).toEqual({ user_id: "player-alpha-1", status: "anonymized", pii_retained: false, tokens_wiped: true });
+      const player = await pool.query("SELECT name FROM players WHERE player_id = 'player-alpha-1'");
+      expect(player.rows[0].name).toBe("Anonymized player");
+      const user = await pool.query("SELECT email FROM users WHERE player_id = 'player-alpha-1'");
+      expect(user.rows[0].email).toMatch(/@anonymized\.invalid$/);
+      const token = await pool.query("SELECT status, merged_user_id FROM guest_tokens WHERE guest_token = 'guest_anon_tok_7721'");
+      expect(token.rows[0]).toEqual({ status: "wiped", merged_user_id: null });
+      expect((await api.delete("/audit/v1/privacy/user/nobody")).status).toBe(404);
+    });
+  });
 });

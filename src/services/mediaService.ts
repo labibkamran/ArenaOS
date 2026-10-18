@@ -23,10 +23,9 @@ export async function isMediaServerUp(): Promise<boolean> {
   return (await mediaRequest("/v3/paths/list")) !== null;
 }
 
-export async function activeStreamPaths(): Promise<string[]> {
+export async function mediaPathStats(): Promise<{ name: string; ready: boolean; bytesReceived: number }[]> {
   const list = await mediaRequest("/v3/paths/list");
-  const items = (list?.items ?? []) as { name: string; ready: boolean }[];
-  return items.filter((item) => item.ready).map((item) => item.name);
+  return (list?.items ?? []) as { name: string; ready: boolean; bytesReceived: number }[];
 }
 
 export async function disconnectPublisher(streamKey: string): Promise<void> {
