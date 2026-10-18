@@ -1,0 +1,18 @@
+Two-phone end-to-end test, 2026-10-18, final release APK (26faa13), two Android phones + laptop server (172.15.34.67) on university Wi-Fi
+Accounts: phone A player@nascon.test (Ali Raza, player-alpha-1, host); phone B viewer@nascon.test linked to player-beta-1 (Danish Iqbal) for the test
+PASS A1 phone A Go live (WHIP) -> LIVE timer
+PASS A2 phone B Watch live & chat plays phone A's camera (WHEP)
+PASS A3 POST /audit/v1/events goal -> score updates instantly on phone B and in the web player
+PASS A4 chat both ways, profanity masked (what a ***)
+PASS A5 end broadcast
+PASS B1 phone A starts a co-stream and broadcasts into it
+PASS B2/B3 host invites Danish Iqbal -> invite banner on phone B -> Join -> 2 on air
+PASS B4 both phones show both live cameras in the split view
+PASS B5 shared co-stream chat
+PASS B6 host mute and spotlight reflected on both phones
+PASS B7 participant leave confirmation ends their stream; host can re-invite
+PASS B8 host leaves -> phone B promoted to host
+PASS C1 QR share sheet scanned by the other phone -> Match Live
+PASS C2 guest web player: cart staging, guest chat blocked with sign-in modal
+PASS C3 signed-out nascon://entity/match-m1 opens Match Live over login
+Known issue found: the selected league persists across sign-out in one app session (only visible when one phone switches between tenants); workaround: League switcher or reopen the app.
