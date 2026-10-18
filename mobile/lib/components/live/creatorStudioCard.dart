@@ -5,10 +5,11 @@ import '../../theme/appTheme.dart';
 import '../shared/sectionCard.dart';
 
 class CreatorStudioCard extends StatefulWidget {
-  const CreatorStudioCard({super.key, required this.onGoLive, required this.onStartCostream});
+  const CreatorStudioCard({super.key, required this.onGoLive, required this.onStartCostream, this.isLive = false});
 
   final VoidCallback onGoLive;
   final Future<void> Function() onStartCostream;
+  final bool isLive;
 
   @override
   State<CreatorStudioCard> createState() => _CreatorStudioCardState();
@@ -37,8 +38,9 @@ class _CreatorStudioCardState extends State<CreatorStudioCard> {
           identifier: 'creator-go-live',
           child: ListTile(
             leading: const Icon(Icons.videocam_rounded, color: AppColors.danger),
-            title: const Text('Go live', style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink)),
-            subtitle: const Text('Phone camera, or a stream key for OBS', style: TextStyle(color: AppColors.inkSoft)),
+            title: Text(widget.isLive ? 'You are live' : 'Go live', style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink)),
+            subtitle: Text(widget.isLive ? 'Broadcasting now. Tap to manage or end.' : 'Phone camera, or a stream key for OBS',
+                style: TextStyle(color: widget.isLive ? AppColors.danger : AppColors.inkSoft)),
             trailing: const Icon(Icons.chevron_right, color: AppColors.ink),
             onTap: widget.onGoLive,
           ),

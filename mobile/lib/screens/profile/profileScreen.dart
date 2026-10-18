@@ -70,9 +70,13 @@ class ProfileScreen extends StatelessWidget {
             chips: [(Icons.verified_user_outlined, user.roleLabel), (Icons.apartment, tenant)],
           ),
           if (user.playerId != null)
-            CreatorStudioCard(
-              onGoLive: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const GoLiveScreen())),
-              onStartCostream: () => _startCostream(context),
+            ListenableBuilder(
+              listenable: deps.broadcast,
+              builder: (context, _) => CreatorStudioCard(
+                isLive: deps.broadcast.isLive,
+                onGoLive: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const GoLiveScreen())),
+                onStartCostream: () => _startCostream(context),
+              ),
             ),
           ListenableBuilder(
             listenable: deps.sync,

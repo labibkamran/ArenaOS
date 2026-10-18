@@ -15,6 +15,7 @@ import '../services/sync/syncService.dart';
 import 'auth/authController.dart';
 import 'club/clubController.dart';
 import 'league/leagueController.dart';
+import 'live/broadcastController.dart';
 import 'live/costreamController.dart';
 import 'live/liveMatchController.dart';
 import 'live/notificationController.dart';
@@ -24,12 +25,14 @@ import 'sync/syncController.dart';
 
 class AppDependencies {
   AppDependencies._(this._matches, this._clubs, this.live, this.deepLinks, this.auth, this.sync, this.league, this.store)
-      : notifications = NotificationController(live);
+      : notifications = NotificationController(live),
+        broadcast = BroadcastController(live);
 
   final MatchService _matches;
   final ClubService _clubs;
   final LiveService live;
   final NotificationController notifications;
+  final BroadcastController broadcast;
   final DeepLinkService deepLinks;
   final AuthController auth;
   final SyncController sync;

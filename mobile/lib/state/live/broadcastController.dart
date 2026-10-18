@@ -1,4 +1,4 @@
-// Creator broadcast: own stream key (generate/rotate/revoke), camera preview, WHIP go-live/stop, camera flip and live timer
+// App-wide creator broadcast (keeps streaming across screens): stream key generate/rotate/revoke, camera preview, WHIP go-live/stop, flip, timer
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -28,10 +28,25 @@ class BroadcastController extends ChangeNotifier {
 
   bool get isLive => state == BroadcastState.live;
 
+  bool _rendererReady = false;
+
   Future<void> open() async {
-    await preview.initialize();
-    await _startCamera();
-    await _keyAction('generate', quiet: true);
+    if (!_rendererReady) {
+      await preview.initialize();
+      _rendererReady = true;
+    }
+    if (_camera == null) await _startCamera();
+    if (key == null) await _keyAction('generate', quiet: true);
+  }
+
+  Future<void> release() async {
+    if (isLive || state == BroadcastState.starting) return;
+    for (final track in _camera?.getTracks() ?? const <MediaStreamTrack>[]) {
+      await track.stop();
+    }
+    await _camera?.dispose();
+    _camera = null;
+    preview.srcObject = null;
   }
 
   Future<void> _startCamera() async {

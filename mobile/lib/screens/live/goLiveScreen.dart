@@ -25,12 +25,12 @@ class _GoLiveScreenState extends State<GoLiveScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _controller ??= BroadcastController(AppScope.of(context).live)..open();
+    _controller ??= AppScope.of(context).broadcast..open();
   }
 
   @override
   void dispose() {
-    _controller?.dispose();
+    _controller?.release();
     super.dispose();
   }
 
