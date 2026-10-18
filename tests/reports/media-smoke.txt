@@ -4,3 +4,7 @@ PASS HLS playlist 200 while publishing
 PASS revoke severed ingest in 33 ms
 PASS revoked key rejected
 PASS media auth hook answers 409 KEY_REVOKED
+--- recording + VOD (live stack, 2026-10-18 12:07 PKT)
+PASS 12 s RTMP publish recorded by MediaMTX (H264 + AAC), runOnRecordSegmentComplete fired on stop
+PASS segment uploaded to MinIO bucket nascon-vod and indexed: vod_archive [{vod_id: 1, bytes: 395279, url: /vod/1}]
+PASS GET /vod/1 -> 200 video/mp4, ffprobe duration 12.326 s (h264, aac)

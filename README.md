@@ -67,4 +67,4 @@ See `.env.example`. `DAY1_SALT` and `DAY2_SALT` are read only from the environme
 
 ## Known limitations
 
-See the Partial rows in `TRACEABILITY.md`. Part I: multi-division, promotion/relegation and hybrid leagues; downstream bracket re-evaluation after a postponement; the tenant logo is a placeholder. Part II: no in-app camera broadcast, no FFmpeg/SFU co-stream composite, no MinIO recording/VOD index, no in-app QR scanner; follow/unfollow has a table but no endpoint.
+See the Partial rows in `TRACEABILITY.md`. Part I: multi-division, promotion/relegation and hybrid leagues; downstream bracket re-evaluation after a postponement; the tenant logo is a placeholder. Part II: no in-app camera broadcast (use OBS/FFmpeg with a stream key; `scripts/mediaSmoke.sh` shows the flow), no FFmpeg/SFU co-stream composite video, no in-app QR scanner.
