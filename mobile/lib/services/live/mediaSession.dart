@@ -34,13 +34,12 @@ class MediaSession {
   static Future<MediaSession> publish(Uri whipUrl, MediaStream stream) async {
     final pc = await _connection();
     final session = MediaSession._(pc);
-    for (final track in stream.getTracks()) {
-      final transceiver = await pc.addTransceiver(
-        track: track,
-        kind: track.kind == 'video' ? RTCRtpMediaType.RTCRtpMediaTypeVideo : RTCRtpMediaType.RTCRtpMediaTypeAudio,
-        init: RTCRtpTransceiverInit(direction: TransceiverDirection.SendOnly, streams: [stream]),
-      );
-      if (track.kind == 'video') await _preferH264(transceiver);
+    final tracks = [...stream.getVideoTracks().take(1), ...stream.getAudioTracks().take(1)];
+    for (final track in tracks) {
+      await pc.addTrack(track, stream);
+    }
+    for (final transceiver in await pc.getTransceivers()) {
+      if (transceiver.sender.track?.kind == 'video') await _preferH264(transceiver);
     }
     await session._negotiate(whipUrl);
     return session;
