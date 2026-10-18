@@ -2,11 +2,16 @@
 import 'package:flutter/material.dart';
 
 import '../../components/layout/auroraCanvas.dart';
+import '../../components/live/creatorStudioCard.dart';
+import '../../components/shared/appToast.dart';
 import '../../components/shared/profileHeader.dart';
 import '../../components/shared/sectionCard.dart';
 
 import '../../state/appScope.dart';
+import '../../state/shared/errorText.dart';
 import '../../theme/appTheme.dart';
+import '../live/costreamScreen.dart';
+import '../live/goLiveScreen.dart';
 import '../settings/settingsScreen.dart';
 import '../sync/syncScreen.dart';
 
@@ -38,6 +43,18 @@ class ProfileScreen extends StatelessWidget {
     if (confirmed == true) await auth.signOut();
   }
 
+  Future<void> _startCostream(BuildContext context) async {
+    try {
+      final session = await AppScope.of(context).live.startCostream();
+      if (!context.mounted) return;
+      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => CostreamScreen(sessionId: session.sessionId)));
+    } catch (error) {
+      if (context.mounted) {
+        showAppToast(context, icon: Icons.error_outline, iconColor: AppColors.onGlassError, title: 'Could not start the co-stream', message: describeError(error));
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final deps = AppScope.of(context);
@@ -52,6 +69,11 @@ class ProfileScreen extends StatelessWidget {
             subtitle: user.email,
             chips: [(Icons.verified_user_outlined, user.roleLabel), (Icons.apartment, tenant)],
           ),
+          if (user.playerId != null)
+            CreatorStudioCard(
+              onGoLive: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const GoLiveScreen())),
+              onStartCostream: () => _startCostream(context),
+            ),
           ListenableBuilder(
             listenable: deps.sync,
             builder: (context, _) => SectionCard(

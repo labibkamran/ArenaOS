@@ -7,8 +7,11 @@ import '../../models/liveModel.dart';
 import '../../services/live/liveService.dart';
 import '../shared/errorText.dart';
 import 'chatController.dart';
+import 'videoFeedController.dart';
 
 class LiveMatchController extends ChangeNotifier {
+  Uri get qrImageUrl => _service.qrImageUrl(matchId);
+
   LiveMatchController(this._service, this.matchId)
     : chat = ChatController(_service);
 
@@ -17,6 +20,7 @@ class LiveMatchController extends ChangeNotifier {
   final ChatController chat;
   StreamSubscription<Map<String, dynamic>>? _feed;
   LiveScore? score;
+  VideoFeedController? video;
   String? error;
   bool loading = true;
 
@@ -29,6 +33,8 @@ class LiveMatchController extends ChangeNotifier {
         notifyListeners();
       }, onError: (_) {});
       unawaited(chat.open(score!.chatRoomId ?? 'chat-$matchId'));
+      final path = score!.streamPath;
+      if (path != null) video = VideoFeedController(_service.whepUrl(path))..start();
     } catch (failure) {
       error = describeError(failure);
     } finally {
@@ -40,6 +46,7 @@ class LiveMatchController extends ChangeNotifier {
   @override
   void dispose() {
     _feed?.cancel();
+    video?.dispose();
     chat.dispose();
     super.dispose();
   }

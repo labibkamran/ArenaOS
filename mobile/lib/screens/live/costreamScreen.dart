@@ -11,6 +11,7 @@ import '../../components/shared/sectionCard.dart';
 import '../../state/appScope.dart';
 import '../../state/live/costreamController.dart';
 import '../../theme/appTheme.dart';
+import 'goLiveScreen.dart';
 
 class CostreamScreen extends StatefulWidget {
   const CostreamScreen({super.key, required this.sessionId});
@@ -88,6 +89,22 @@ class _CostreamScreenState extends State<CostreamScreen> {
                             participants: session.participants,
                             activeHost: session.activeHost,
                             layout: session.layout,
+                          feeds: controller.feeds,
+                          muted: session.muted,
+                          spotlight: session.spotlight,
+                          ),
+                        ),
+                      ),
+                    if (session != null && controller.isOnAir(selfId))
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.xs),
+                        child: Semantics(
+                          identifier: 'costream-broadcast',
+                          child: FilledButton.icon(
+                            style: FilledButton.styleFrom(backgroundColor: AppColors.danger, minimumSize: const Size.fromHeight(AppSpacing.minTouch)),
+                            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => GoLiveScreen(contextLabel: widget.sessionId))),
+                            icon: const Icon(Icons.videocam_rounded),
+                            label: const Text('Broadcast my camera into this co-stream', style: TextStyle(fontWeight: FontWeight.w800)),
                           ),
                         ),
                       ),

@@ -8,6 +8,7 @@ import '../../models/liveModel.dart';
 import '../../services/live/liveService.dart';
 import '../shared/errorText.dart';
 import 'chatController.dart';
+import 'videoFeedController.dart';
 
 class CostreamController extends ChangeNotifier {
   CostreamController(this._service, this.sessionId) : chat = ChatController(_service);
@@ -19,6 +20,8 @@ class CostreamController extends ChangeNotifier {
   WebSocket? _presence;
   CostreamSession? session;
   List<PlayerSummary> players = const [];
+  final Map<String, VideoFeedController> feeds = {};
+  final Map<String, String> _feedPaths = {};
   String? error;
   String? notice;
   String? busyAction;
@@ -33,6 +36,7 @@ class CostreamController extends ChangeNotifier {
     notifyListeners();
     try {
       session = await _service.fetchCostream(sessionId);
+      _syncFeeds();
       error = null;
     } catch (failure) {
       error = describeError(failure);
@@ -52,8 +56,24 @@ class CostreamController extends ChangeNotifier {
   Future<void> refresh() async {
     try {
       session = await _service.fetchCostream(sessionId);
+      _syncFeeds();
       notifyListeners();
     } catch (_) {}
+  }
+
+  void _syncFeeds() {
+    final streams = session?.participantStreams ?? const <String, String>{};
+    for (final playerId in feeds.keys.toList()) {
+      if (streams[playerId] != _feedPaths[playerId]) {
+        feeds.remove(playerId)?.dispose();
+        _feedPaths.remove(playerId);
+      }
+    }
+    for (final entry in streams.entries) {
+      if (feeds.containsKey(entry.key)) continue;
+      feeds[entry.key] = VideoFeedController(_service.whepUrl(entry.value))..start();
+      _feedPaths[entry.key] = entry.value;
+    }
   }
 
   Future<void> _goOnAir() async {
@@ -106,6 +126,9 @@ class CostreamController extends ChangeNotifier {
   void dispose() {
     _updates?.cancel();
     _presence?.close();
+    for (final feed in feeds.values) {
+      feed.dispose();
+    }
     chat.dispose();
     super.dispose();
   }

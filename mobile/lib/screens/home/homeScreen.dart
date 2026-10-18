@@ -6,6 +6,7 @@ import '../../components/layout/slidingTabBar.dart';
 import '../../state/appScope.dart';
 import '../club/clubScreen.dart';
 import '../fixtures/fixturesScreen.dart';
+import '../live/scanScreen.dart';
 import '../profile/profileScreen.dart';
 import '../standings/standingsScreen.dart';
 import '../store/storeScreen.dart';
@@ -46,7 +47,19 @@ class _HomeScreenState extends State<HomeScreen> {
     final deps = AppScope.of(context);
     final user = deps.auth.user!;
     return Scaffold(
-      appBar: AppTopBar(title: _tabs[_tab].label),
+      appBar: AppTopBar(
+        title: _tabs[_tab].label,
+        actions: [
+          Semantics(
+            identifier: 'scan-qr',
+            child: IconButton(
+              tooltip: 'Scan a match QR code',
+              icon: const Icon(Icons.qr_code_scanner_rounded),
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ScanScreen())),
+            ),
+          ),
+        ],
+      ),
       body: IndexedStack(
         index: _tab,
         children: [

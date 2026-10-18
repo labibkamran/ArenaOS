@@ -5,6 +5,8 @@ import '../../components/layout/appTopBar.dart';
 import '../../components/layout/auroraCanvas.dart';
 import '../../components/live/chatPanel.dart';
 import '../../components/live/liveScoreboard.dart';
+import '../../components/live/liveVideoView.dart';
+import '../../components/live/qrShareSheet.dart';
 import '../../components/shared/messageView.dart';
 import '../../components/shared/sectionCard.dart';
 import '../../state/appScope.dart';
@@ -47,7 +49,16 @@ class _LiveMatchScreenState extends State<LiveMatchScreen> {
     return Semantics(
       identifier: 'match-live-screen',
       child: Scaffold(
-        appBar: const AppTopBar(title: 'Match Live'),
+        appBar: AppTopBar(
+          title: 'Match Live',
+          actions: [
+            IconButton(
+              tooltip: 'Share match QR code',
+              icon: const Icon(Icons.qr_code_2_rounded),
+              onPressed: () => showQrShareSheet(context, imageUrl: controller.qrImageUrl, title: 'Scan to watch this match'),
+            ),
+          ],
+        ),
         body: AuroraCanvas(
           child: ListenableBuilder(
             listenable: Listenable.merge([controller, controller.chat]),
@@ -68,6 +79,13 @@ class _LiveMatchScreenState extends State<LiveMatchScreen> {
               return ListView(
                 padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
                 children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(AppSpacing.md, 0, AppSpacing.md, AppSpacing.sm),
+                    child: AspectRatio(
+                      aspectRatio: 16 / 9,
+                      child: LiveVideoView(feed: controller.video, offlineText: 'No live video for this match yet'),
+                    ),
+                  ),
                   Padding(
                     padding: const EdgeInsets.symmetric(
                       horizontal: AppSpacing.md,

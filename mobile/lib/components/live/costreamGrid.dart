@@ -1,7 +1,9 @@
 // Split-view co-stream layout: one tile per active broadcaster in grid_2/grid_4/spotlight/solo, host tile badged
 import 'package:flutter/material.dart';
 
+import '../../state/live/videoFeedController.dart';
 import '../../theme/appTheme.dart';
+import 'liveVideoView.dart';
 
 class CostreamGrid extends StatelessWidget {
   const CostreamGrid({
@@ -9,11 +11,17 @@ class CostreamGrid extends StatelessWidget {
     required this.participants,
     required this.activeHost,
     required this.layout,
+    this.feeds = const {},
+    this.muted = const [],
+    this.spotlight,
   });
 
   final List<String> participants;
   final String? activeHost;
   final String layout;
+  final Map<String, VideoFeedController> feeds;
+  final List<String> muted;
+  final String? spotlight;
 
   @override
   Widget build(BuildContext context) {
@@ -25,7 +33,8 @@ class CostreamGrid extends StatelessWidget {
     }
     final spotlight = layout == 'spotlight' || layout == 'solo';
     final columns = spotlight || participants.length == 1 ? 1 : 2;
-    final tiles = spotlight ? participants.take(1).toList() : participants;
+    final lead = this.spotlight != null && participants.contains(this.spotlight) ? this.spotlight! : participants.first;
+    final tiles = spotlight ? [lead] : participants;
     return Semantics(
       identifier: 'costream-grid',
       label:
@@ -39,7 +48,7 @@ class CostreamGrid extends StatelessWidget {
         childAspectRatio: 16 / 9,
         children: [
           for (final name in tiles)
-            _Tile(name: name, isHost: name == activeHost, emphasis: spotlight),
+            _Tile(name: name, isHost: name == activeHost, emphasis: spotlight, feed: feeds[name], muted: muted.contains(name)),
         ],
       ),
     );
@@ -51,11 +60,15 @@ class _Tile extends StatelessWidget {
     required this.name,
     required this.isHost,
     required this.emphasis,
+    this.feed,
+    this.muted = false,
   });
 
   final String name;
   final bool isHost;
   final bool emphasis;
+  final VideoFeedController? feed;
+  final bool muted;
 
   @override
   Widget build(BuildContext context) {
@@ -72,13 +85,12 @@ class _Tile extends StatelessWidget {
       padding: const EdgeInsets.all(AppSpacing.sm),
       child: Stack(
         children: [
-          Center(
-            child: Icon(
-              Icons.videocam_rounded,
-              color: AppColors.onGlassMuted,
-              size: emphasis ? 48 : 32,
+          Positioned.fill(child: LiveVideoView(feed: feed, offlineText: 'Not broadcasting')),
+          if (muted)
+            const Align(
+              alignment: Alignment.topLeft,
+              child: Icon(Icons.mic_off_rounded, color: AppColors.onGlass, size: 20, semanticLabel: 'Muted'),
             ),
-          ),
           Align(
             alignment: Alignment.bottomLeft,
             child: Text(

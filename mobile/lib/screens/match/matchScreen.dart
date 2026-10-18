@@ -14,6 +14,7 @@ import '../../models/matchModel.dart';
 import '../../state/appScope.dart';
 import '../../state/match/matchController.dart';
 import '../../theme/appTheme.dart';
+import '../live/liveMatchScreen.dart';
 import '../store/productScreen.dart';
 
 class MatchScreen extends StatefulWidget {
@@ -138,7 +139,20 @@ class _MatchScreenState extends State<MatchScreen> {
   Widget build(BuildContext context) {
     final controller = _controller!;
     return Scaffold(
-      appBar: const AppTopBar(title: 'Match'),
+      appBar: AppTopBar(
+        title: 'Match',
+        actions: [
+          Semantics(
+            identifier: 'watch-live',
+            child: TextButton.icon(
+              style: TextButton.styleFrom(foregroundColor: AppColors.ink),
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => LiveMatchScreen(matchId: widget.matchId))),
+              icon: const Icon(Icons.live_tv_rounded),
+              label: const Text('Watch live'),
+            ),
+          ),
+        ],
+      ),
       body: ListenableBuilder(
         listenable: controller,
         builder: (context, _) {
