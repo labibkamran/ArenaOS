@@ -31,9 +31,12 @@ class MediaSession {
     return session;
   }
 
-  static Future<MediaSession> publish(Uri whipUrl, MediaStream stream) async {
+  static Future<MediaSession> publish(Uri whipUrl, MediaStream stream, {void Function()? onFailed}) async {
     final pc = await _connection();
     final session = MediaSession._(pc);
+    pc.onConnectionState = (state) {
+      if (state == RTCPeerConnectionState.RTCPeerConnectionStateFailed) onFailed?.call();
+    };
     final tracks = [...stream.getVideoTracks().take(1), ...stream.getAudioTracks().take(1)];
     for (final track in tracks) {
       await pc.addTrack(track, stream);

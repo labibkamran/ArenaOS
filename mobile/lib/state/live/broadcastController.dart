@@ -90,7 +90,7 @@ class BroadcastController extends ChangeNotifier {
     message = null;
     notifyListeners();
     try {
-      _session = await MediaSession.publish(_service.whipUrl(active.streamKey), camera);
+      _session = await MediaSession.publish(_service.whipUrl(active.streamKey), camera, onFailed: _mediaFailed);
       state = BroadcastState.live;
       elapsed = Duration.zero;
       _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
@@ -106,6 +106,13 @@ class BroadcastController extends ChangeNotifier {
       state = BroadcastState.idle;
       message = 'Could not reach the media server. Check you are on the same network as the server.';
     }
+    notifyListeners();
+  }
+
+  Future<void> _mediaFailed() async {
+    if (state == BroadcastState.idle) return;
+    await stop();
+    message = 'The server accepted the stream but video could not flow. Connect this phone to the same Wi-Fi as the server (not as its hotspot) and try again, or stream with OBS using the key below.';
     notifyListeners();
   }
 

@@ -38,6 +38,8 @@ Latest results are in `tests/reports/` and summarised in `TRACEABILITY.md`.
 - Server address: on the sign-in screen tap the gear icon. Emulator: `http://10.0.2.2:8080`. Phone: `http://<laptop LAN IP>:8080`.
 - Build: `cd mobile && flutter build apk --release`.
 
+App live features: Profile → **Creator studio** (players: Go live, stream key rotate/revoke, Start a co-stream with host controls), **Scan** icon in the top bar (QR scanner), **Watch live** on match detail, in-app banners for order status and co-stream invites.
+
 Deep links: `adb shell am start -W -a android.intent.action.VIEW -d "nascon://entity/match-m1"` opens Match Live, and `nascon://stream/cs-session-101` opens the Co-Stream screen, both without signing in.
 
 Offline: fixtures, standings, match detail, club profiles and the catalogue are cached in SQLite. Scoring and roster actions are stored in a persistent SQLite queue (contract 5.14 format), shown as pending, and synced automatically on reconnect or via the Sync queue screen.
@@ -67,4 +69,4 @@ See `.env.example`. `DAY1_SALT` and `DAY2_SALT` are read only from the environme
 
 ## Known limitations
 
-See the Partial rows in `TRACEABILITY.md`. Part I: multi-division, promotion/relegation and hybrid leagues; downstream bracket re-evaluation after a postponement; the tenant logo is a placeholder. Part II: no in-app camera broadcast (use OBS/FFmpeg with a stream key; `scripts/mediaSmoke.sh` shows the flow), no FFmpeg/SFU co-stream composite video, no in-app QR scanner.
+See the Partial rows in `TRACEABILITY.md`. Part I: multi-division, promotion/relegation and hybrid leagues; downstream bracket re-evaluation after a postponement; the tenant logo is a placeholder. Part II: no server-side FFmpeg/SFU composite for co-streams (each tile plays its broadcaster's own stream). Phone broadcasting (Profile → Creator studio → Go live) and in-app WebRTC playback need the phone to be a Wi-Fi client on the same LAN as the server (set `MEDIA_LAN_HOST` to the server's LAN IP); they cannot work when the phone is the laptop's hotspot. RTMP/OBS ingest and the web player (HLS) work on any network.
