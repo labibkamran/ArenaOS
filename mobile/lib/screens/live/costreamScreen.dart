@@ -77,7 +77,7 @@ class _CostreamScreenState extends State<CostreamScreen> {
                             ? 'Live co-stream'
                             : 'Co-stream ended',
                         subtitle:
-                            'Host: ${session.activeHost ?? 'none'} · ${session.participants.length} on air',
+                            '${session.sessionId} · Host: ${session.activeHost ?? 'none'} · ${session.participants.length} on air',
                         child: Padding(
                           padding: const EdgeInsets.fromLTRB(
                             AppSpacing.md,
