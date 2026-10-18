@@ -25,15 +25,14 @@ services:
     restart: unless-stopped
 
   minio:
-    image: minio/minio:latest
-    command: ["server", "/data"]
+    image: bitnamilegacy/minio:2024.9.22
     environment:
       MINIO_ROOT_USER: nascon
       MINIO_ROOT_PASSWORD: nascon-minio-local
     volumes:
-      - miniodata:/data
+      - miniodata:/bitnami/minio/data
     healthcheck:
-      test: ["CMD", "mc", "ready", "local"]
+      test: ["CMD", "curl", "-fsS", "http://localhost:9000/minio/health/live"]
       interval: 3s
       timeout: 3s
       retries: 30
