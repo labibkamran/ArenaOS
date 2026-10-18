@@ -1,0 +1,6 @@
+generated sk_live_d372291a4c0a980b
+PASS unknown key rejected
+PASS HLS playlist 200 while publishing
+PASS revoke severed ingest in 33 ms
+PASS revoked key rejected
+PASS media auth hook answers 409 KEY_REVOKED
