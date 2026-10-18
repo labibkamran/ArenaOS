@@ -1,6 +1,9 @@
 // Part II contract checks against a real PostgreSQL: reset seed, stream keys and the media publish hook
 import request from "supertest";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { mkdtemp, mkdir, writeFile } from "fs/promises";
+import { tmpdir } from "os";
+import path from "path";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { app } from "../src/app";
 import { pool } from "../src/config/db";
 import { env } from "../src/config/env";
@@ -525,6 +528,41 @@ describe.skipIf(!hasDatabase)("Part II integration", () => {
       expect(JSON.parse(await received)).toMatchObject({ type: "order_status", order_id: "ord-notify-1", from: "paid", to: "packed" });
       socket.close();
       await new Promise((resolve) => server.close(resolve));
+    });
+  });
+
+  describe("recording to object storage and VOD", () => {
+    it("uploads a finished segment to MinIO with a signed PUT, indexes it and lists it in the VOD archive", async () => {
+      const dir = await mkdtemp(path.join(tmpdir(), "rec-"));
+      Object.assign(env, { storageUrl: "http://minio.test:9000", storageAccessKey: "ak", storageSecretKey: "sk", recordingsDir: dir });
+      const key = (await post("/audit/v1/stream/key", { action: "generate", player_id: "player-alpha-2" })).body.stream_key;
+      await mkdir(path.join(dir, "live", key), { recursive: true });
+      const segment = path.join(dir, "live", key, "2026-10-18_12-00-00-000000.mp4");
+      await writeFile(segment, Buffer.from("fake-mp4-bytes"));
+      const calls: { url: string; method: string; auth: string }[] = [];
+      const realFetch = globalThis.fetch;
+      vi.stubGlobal("fetch", async (url: URL | string, init: RequestInit) => {
+        calls.push({ url: String(url), method: String(init.method), auth: String((init.headers as Record<string, string>).authorization) });
+        return String(url).endsWith(".mp4") && init.method === "GET" ? new Response("fake-mp4-bytes", { status: 200 }) : new Response(null, { status: 200 });
+      });
+      try {
+        const indexed = await api.post(`/media/recordings?path=live/${key}&segment=${encodeURIComponent(segment)}`);
+        expect(indexed.status).toBe(201);
+        expect(indexed.body).toMatchObject({ player_id: "player-alpha-2", bytes: 14, object_key: `${key}/2026-10-18_12-00-00-000000.mp4` });
+        expect(calls.map((call) => `${call.method} ${new URL(call.url).pathname}`)).toEqual(["PUT /nascon-vod", `PUT /nascon-vod/${key}/2026-10-18_12-00-00-000000.mp4`]);
+        expect(calls[1].auth).toMatch(/^AWS4-HMAC-SHA256 Credential=ak\//);
+        const archive = (await api.get("/api/v1/guest/players/player-alpha-2")).body.vod_archive;
+        expect(archive).toEqual([expect.objectContaining({ vod_id: indexed.body.vod_id, url: indexed.body.url })]);
+        const vod = await api.get(indexed.body.url).buffer(true);
+        expect(vod.headers["content-type"]).toBe("video/mp4");
+        expect((await api.post(`/media/recordings?path=live/${key}&segment=/etc/passwd`)).status).toBe(400);
+        expect((await api.post(`/media/recordings?path=live/sk_live_nope&segment=${encodeURIComponent(segment)}`)).status).toBe(404);
+        expect((await api.get("/vod/999999")).status).toBe(404);
+      } finally {
+        vi.stubGlobal("fetch", realFetch);
+        Object.assign(env, { storageUrl: "", storageAccessKey: "", storageSecretKey: "" });
+      }
+      expect((await api.post(`/media/recordings?path=live/${key}&segment=${encodeURIComponent(segment)}`)).status).toBe(503);
     });
   });
 });

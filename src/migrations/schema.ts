@@ -262,6 +262,15 @@ CREATE TABLE IF NOT EXISTS notification_dlq (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+CREATE TABLE IF NOT EXISTS vod_recordings (
+  vod_id BIGSERIAL PRIMARY KEY,
+  stream_key TEXT NOT NULL,
+  player_id TEXT NOT NULL REFERENCES players(player_id),
+  object_key TEXT NOT NULL UNIQUE,
+  bytes BIGINT NOT NULL,
+  recorded_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 CREATE TABLE IF NOT EXISTS follows (
   follower_id TEXT NOT NULL,
   athlete_id TEXT NOT NULL REFERENCES players(player_id),
@@ -271,6 +280,7 @@ CREATE TABLE IF NOT EXISTS follows (
 `;
 
 export const resetTables = [
+  "vod_recordings",
   "follows",
   "notification_dlq",
   "chat_messages",

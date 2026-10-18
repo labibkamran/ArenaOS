@@ -2,6 +2,7 @@
 import { pool } from "../config/db";
 import { ApiError } from "../middleware/errorHandler";
 import { getScore } from "./eventService";
+import { vodArchive } from "./recordingService";
 
 async function requireAthlete(playerId: string): Promise<{ player_id: string; name: string; position: string; club_id: string; club_name: string }> {
   const row = await pool.query(
@@ -34,7 +35,7 @@ export async function athleteProfile(playerId: string, viewerId: string | null):
     else if (score.winner_team_id === null) record.drawn += 1;
     else record.lost += 1;
   }
-  return { ...athlete, career: record, upcoming_fixtures: upcoming, vod_archive: [], ...(await followers(playerId, viewerId)) };
+  return { ...athlete, career: record, upcoming_fixtures: upcoming, vod_archive: await vodArchive(playerId), ...(await followers(playerId, viewerId)) };
 }
 
 export async function setFollow(followerId: string, playerId: string, follow: boolean): Promise<Record<string, unknown>> {

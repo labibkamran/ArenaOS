@@ -21,11 +21,11 @@ const areas = {
 };
 
 const day2Areas = {
-  streaming: ["streamKeyService", "mediaService", "streamValidator", "streamController", "liveSocketService"],
-  costream: ["costreamService", "costreamValidator"],
+  streaming: ["streamKeyService", "mediaService", "streamValidator", "streamController", "liveSocketService", "recordingService", "objectStorage"],
+  costream: ["costreamService", "costreamValidator", "costreamControlService", "costreamController"],
   qr_guest: ["qrService", "qrExportService", "qrController", "guestCartService", "guestGuard", "guestValidator", "guestViewService", "guestController"],
   moderation_dlq: ["chatModeration", "moderationService", "notificationService", "moderationValidator"],
-  observability: ["observabilityService", "privacyService", "day2AuditController"],
+  observability: ["observabilityService", "privacyService", "day2AuditController", "athleteService"],
 };
 
 const root = path.join(__dirname, "..");
