@@ -105,7 +105,7 @@ async function checkStock(client: PoolClient, userId: string, combined: Map<stri
 }
 
 function mergeResponse(request: CartMergeRequest, cart: ActiveCart): Record<string, unknown> {
-  const rejection = request.test_write_block ? simulateGuestWrite(request.guest_token) : null;
+  const rejection = simulateGuestWrite(request.guest_token);
   const verified = rejection === 403;
   return {
     guest_token: request.guest_token,

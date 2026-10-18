@@ -241,7 +241,7 @@ describe.skipIf(!hasDatabase)("Part II integration", () => {
       const variant = await post("/audit/v1/guest/cart-merge", { ...merge, guest_cart: [{ variant_id: "var-nope", quantity: 1 }] });
       expect(variant.body.error.code).toBe("VARIANT_NOT_FOUND");
       const noBlock = await post("/audit/v1/guest/cart-merge", { ...merge, guest_token: "guest_d", registered_user_id: "player-beta-1", test_write_block: false });
-      expect(noBlock.body).toMatchObject({ write_block_verified: false, write_rejection_code: null });
+      expect(noBlock.body).toMatchObject({ write_block_verified: true, write_rejection_code: 403 });
     });
 
     it("issues guest tokens and stages guest cart items", async () => {
