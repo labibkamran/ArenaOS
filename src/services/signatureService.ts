@@ -1,4 +1,4 @@
-// Canonical JSON, HMAC signatures (contract 5.3) and drawing-of-lots keys (contract 5.10)
+// Canonical JSON, Day 1 and Day 2 HMAC signatures (contract 5.3 / Part II 5.3) and drawing-of-lots keys
 import { createHash, createHmac } from "crypto";
 import { env } from "../config/env";
 
@@ -24,6 +24,10 @@ export function signRecord(id: string, payload: unknown, salt: string = env.day1
   return createHmac("sha256", Buffer.from(salt, "utf8"))
     .update(Buffer.from(`${id}|${canonicalJson(payload)}`, "utf8"))
     .digest("hex");
+}
+
+export function signDay2(id: string, payload: unknown): string {
+  return signRecord(id, payload, env.day2Salt);
 }
 
 export function lotsKey(seed: number, leagueId: string, teamId: string): string {

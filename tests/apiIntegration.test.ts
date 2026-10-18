@@ -332,7 +332,7 @@ describe.skipIf(!hasDatabase)("API integration", () => {
       expect((await get("/api/v1/auth/me", viewer)).body.user.role).toBe("viewer");
       const home = await get("/api/v1/home", viewer);
       expect(home.body.tenant.name).toBe("Alpha Sports");
-      expect((await get("/api/v1/leagues/league-alpha-1/fixtures", viewer)).body.fixtures).toHaveLength(6);
+      expect((await get("/api/v1/leagues/league-alpha-1/fixtures", viewer)).body.fixtures).toHaveLength(7);
       expect((await get("/api/v1/leagues/league-beta-1/fixtures", viewer)).status).toBe(403);
       expect((await get("/api/v1/leagues/league-alpha-1/standings", viewer)).body.team_names["club-alpha-1"]).toBe("Alpha United");
       const match = await get("/api/v1/matches/fx-alpha-03", organizer);

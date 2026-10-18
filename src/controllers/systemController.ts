@@ -2,7 +2,10 @@
 import { Request, Response } from "express";
 import { z } from "zod";
 import { seedSports, seedTenants } from "../migrations/seedData";
+import { env } from "../config/env";
 import { ApiError } from "../middleware/errorHandler";
+import { isRedisUp } from "../services/eventBus";
+import { isMediaServerUp } from "../services/mediaService";
 import { isSeeded, resetBaseline } from "../services/resetService";
 import { parseRequest } from "../validators/requestValidator";
 
@@ -12,8 +15,14 @@ const resetSchema = z.object({
 });
 
 export async function getHealth(_req: Request, res: Response): Promise<void> {
-  const ready = await isSeeded().catch(() => false);
-  if (!ready) throw new ApiError(503, "NOT_READY", "Database not reachable or not seeded.");
+  const [database, redis, media] = await Promise.all([
+    isSeeded().catch(() => false),
+    env.redisRequired ? isRedisUp() : true,
+    env.mediaApiUrl ? isMediaServerUp() : true,
+  ]);
+  if (!database || !redis || !media) {
+    throw new ApiError(503, "NOT_READY", "A dependency is not ready.", { database, redis, media_server: media });
+  }
   res.status(200).json({ status: "ok" });
 }
 

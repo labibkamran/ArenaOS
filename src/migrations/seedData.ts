@@ -112,6 +112,7 @@ export const seedPlayers = [
   { player_id: "player-alpha-1", tenant_id: "tenant-alpha", club_id: "club-alpha-1", name: "Ali Raza", position: "gk" },
   { player_id: "player-alpha-2", tenant_id: "tenant-alpha", club_id: "club-alpha-2", name: "Bilal Khan", position: "df" },
   { player_id: "player-beta-1", tenant_id: "tenant-beta", club_id: "club-beta-1", name: "Danish Iqbal", position: "fw" },
+  { player_id: "player-beta-2", tenant_id: "tenant-beta", club_id: "club-beta-1", name: "Faisal Mehmood", position: "mf" },
 ];
 
 export const demoPassword = "Nascon@26";

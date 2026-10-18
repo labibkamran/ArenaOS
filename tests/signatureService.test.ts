@@ -22,4 +22,14 @@ describe("signatureService", () => {
       '{"a":"café","b":[3,{"a":null,"z":1}],"c":true}',
     );
   });
+
+  it("matches the Part II Appendix A stream key vectors with the reference salt", () => {
+    const full = { action: "rotate", player_id: "player-alpha-1", status: "active", stream_key: "sk_live_9f83a1b2c3d4e5f6" };
+    expect(signRecord("sk_live_9f83a1b2c3d4e5f6", full, "T01D27ad7ffff12e")).toBe(
+      "9bd054eb746844b4701c6f158209c315ef2b16f392efd733bdf0715940610289",
+    );
+    expect(signRecord("sk_live_101", { action: "rotate", player_id: "player-alpha-1" }, "T01D27ad7ffff12e")).toBe(
+      "830b24eb2c795c02c54c17516b0e96870f5b65d98d28c2f0a15619ec3e076188",
+    );
+  });
 });

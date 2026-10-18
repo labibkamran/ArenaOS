@@ -6,5 +6,9 @@ export const env = {
   databaseUrl: process.env.DATABASE_URL ?? "postgres://nascon:nascon@localhost:5432/nascon",
   redisUrl: process.env.REDIS_URL ?? "redis://localhost:6379",
   day1Salt: process.env.DAY1_SALT ?? "",
+  day2Salt: process.env.DAY2_SALT ?? "",
+  publicHost: process.env.PUBLIC_HOST ?? "localhost",
+  mediaApiUrl: process.env.MEDIA_API_URL ?? "",
+  redisRequired: Boolean(process.env.REDIS_URL),
   jwtSecret: process.env.JWT_SECRET || randomBytes(32).toString("hex"),
 };

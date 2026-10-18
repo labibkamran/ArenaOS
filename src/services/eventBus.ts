@@ -19,3 +19,10 @@ export function publishDomainEvent(type: string, data: Record<string, unknown>):
     .xadd(domainEventStream, "*", "type", type, "data", JSON.stringify(data), "at", new Date().toISOString())
     .catch((error: Error) => console.error(`Domain event ${type} not queued: ${error.message}`));
 }
+
+export async function isRedisUp(): Promise<boolean> {
+  return Promise.race([
+    redis().ping().then((reply) => reply === "PONG"),
+    new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 1500)),
+  ]).catch(() => false);
+}

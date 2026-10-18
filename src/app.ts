@@ -9,6 +9,7 @@ import { offlineSyncRoutes } from "./routes/offlineSyncRoutes";
 import { rosterRoutes } from "./routes/rosterRoutes";
 import { scoringRoutes } from "./routes/scoringRoutes";
 import { storeRoutes } from "./routes/storeRoutes";
+import { streamRoutes } from "./routes/streamRoutes";
 import { systemRoutes } from "./routes/systemRoutes";
 
 export const app = express();
@@ -23,6 +24,7 @@ app.use(rbacRoutes);
 app.use(storeRoutes);
 app.use(rosterRoutes);
 app.use(offlineSyncRoutes);
+app.use(streamRoutes);
 app.use("/api/v1", apiRoutes);
 app.use(notFoundHandler);
 app.use(errorHandler);
