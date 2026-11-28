@@ -1,4 +1,4 @@
-// Aggregates line coverage per graded backend area from coverage-final.json and writes COVERAGE.json (Part I) and COVERAGE_DAY2.json (Part II)
+// Aggregates line coverage per backend area from coverage-final.json, prints it and writes coverage/by-area.json
 const fs = require("fs");
 const path = require("path");
 
@@ -18,9 +18,6 @@ const areas = {
   store: ["checkoutService", "orderPricing", "paymentGateway", "receiptPdf", "checkoutValidator", "storeController", "orderService", "catalogService"],
   roster: ["rosterRules", "rosterService", "rosterValidator", "rosterController"],
   rbac: ["rbacPolicy", "tokenService", "authenticate", "rateLimiter", "authService", "rbacController"],
-};
-
-const day2Areas = {
   streaming: ["streamKeyService", "mediaService", "streamValidator", "streamController", "liveSocketService", "recordingService", "objectStorage"],
   costream: ["costreamService", "costreamValidator", "costreamControlService", "costreamController"],
   qr_guest: ["qrService", "qrExportService", "qrController", "guestCartService", "guestGuard", "guestValidator", "guestViewService", "guestController"],
@@ -52,8 +49,6 @@ function measure(areaMap) {
   return result;
 }
 
-for (const [file, areaMap] of [["COVERAGE.json", areas], ["COVERAGE_DAY2.json", day2Areas]]) {
-  const result = measure(areaMap);
-  fs.writeFileSync(path.join(root, file), `${JSON.stringify(result, null, 2)}\n`);
-  console.log(`Per-area line coverage (written to ${file}):`, result);
-}
+const result = measure(areas);
+fs.writeFileSync(path.join(root, "coverage", "by-area.json"), `${JSON.stringify(result, null, 2)}\n`);
+console.log("Per-area line coverage (written to coverage/by-area.json):", result);
