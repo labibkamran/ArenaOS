@@ -5,7 +5,7 @@ import { ApiError } from "../middleware/errorHandler";
 import { ModerationRequest } from "../validators/moderationValidator";
 import { moderateBatch, ModeratedMessage } from "./chatModeration";
 import { dispatch, dlqStatus } from "./notificationService";
-import { signDay2 } from "./signatureService";
+import { signLive } from "./signatureService";
 
 async function persistMessages(roomId: string, messages: ModeratedMessage[]): Promise<void> {
   if (messages.length === 0) return;
@@ -61,7 +61,7 @@ export async function runModeration(request: ModerationRequest): Promise<Record<
     muted_users: outcome.muted,
     flagged_count: outcome.flaggedCount,
     dlq_status: dlq,
-    signature: signDay2(roomId, {
+    signature: signLive(roomId, {
       chat_room_id: roomId,
       flagged_count: outcome.flaggedCount,
       kicked_users: outcome.kicked,

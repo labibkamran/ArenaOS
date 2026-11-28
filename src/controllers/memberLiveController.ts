@@ -18,7 +18,7 @@ function requirePlayer(res: Response): string {
 
 export async function postMyStreamKey(req: Request, res: Response): Promise<void> {
   const { action } = parseRequest(z.object({ action: z.enum(["generate", "rotate", "revoke"]) }), req.body);
-  const result = await manageStreamKey({ action, player_id: requirePlayer(res), label: "NaSCon app" });
+  const result = await manageStreamKey({ action, player_id: requirePlayer(res), label: "ArenaOS app" });
   res.status(result.status).json(result.body);
 }
 

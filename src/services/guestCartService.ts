@@ -6,7 +6,7 @@ import { ApiError } from "../middleware/errorHandler";
 import { guestWriteForbidden, isGuestToken } from "../middleware/guestGuard";
 import { CartItemRequest, CartMergeRequest } from "../validators/guestValidator";
 import { effectivePriceSql } from "./catalogService";
-import { canonicalJson, signDay2 } from "./signatureService";
+import { canonicalJson, signLive } from "./signatureService";
 
 export interface ActiveCart {
   user_id: string;
@@ -113,7 +113,7 @@ function mergeResponse(request: CartMergeRequest, cart: ActiveCart): Record<stri
     write_rejection_code: rejection,
     cart_merged: true,
     active_cart: cart,
-    signature: signDay2(request.guest_token, {
+    signature: signLive(request.guest_token, {
       cart_merged: true,
       guest_token: request.guest_token,
       registered_user_id: request.registered_user_id,

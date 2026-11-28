@@ -20,7 +20,7 @@
 
 | Requirement | Entry point | Main files / symbols | Rule owner | Test | Typical change point |
 |---|---|---|---|---|---|
-| Signatures | every signed response | `signatureService.ts` `signDay2` / `canonicalJson` | same | `signatureService.test.ts` | add a signed field → the endpoint's `sig_payload` object |
+| Signatures | every signed response | `signatureService.ts` `signLive` / `canonicalJson` | same | `signatureService.test.ts` | add a signed field → the endpoint's `sig_payload` object |
 | Stream keys | `POST /audit/v1/stream/key` | `streamController.postStreamKey` → `streamKeyService.manageStreamKey` | partial unique index `stream_keys_one_active`, `FOR UPDATE` on the player | `day2Integration › stream keys`, `scripts/mediaSmoke.sh` | key format → `newStreamKey` |
 | Publish auth / revoke kick | MediaMTX → `POST /media/auth` | `streamController.postMediaAuth`, `mediaService.disconnectPublisher` | `streamKeyStatus` | media smoke (33 ms cut) | kick timing → `disconnectPublisher` |
 | Recording / VOD | MediaMTX segment hook → `POST /media/recordings`, `GET /vod/:id` | `recordingService.indexRecording`, `objectStorage.signV4` | path must stay inside `RECORDINGS_DIR` | `objectStorage.test.ts`, `day2Integration › recording` | bucket name → `vodBucket` |
@@ -35,7 +35,7 @@
 | Follows / athlete (FR-3.1) | `POST/DELETE /api/v1/athletes/:id/follow`, `GET /api/v1/guest/players/:id` | `athleteService` | PK `(follower_id, athlete_id)` | follow burst test | career rules → `athleteProfile` |
 | Live score (NFR-1) | `ws://…/ws/matches/:id` | `liveSocketService.joinMatch` (one projection per change) | `liveHub.notifyMatchChanged` | 25-client test, Selenium test 3 | payload → `scoreMessage` |
 | Guest Web Player | `/web/*` | `web/index.html` (9 `data-testid`s), `web/assets/app.js` | server endpoints above | `tests/selenium/test_guest_grid.py` | testids live in `index.html` only |
-| Deep links | `nascon://entity/{id}`, `nascon://stream/{id}` | `MainActivity.kt` channel → `deepLinkService.dart` → `main.dart _open` → `screens/live/*` | `DeepLinkTarget.parse` | `tests/appium/test_mobile_deeplink.py` | new link kind → `DeepLinkTarget.parse` + `_open` |
+| Deep links | `arenaos://entity/{id}`, `arenaos://stream/{id}` | `MainActivity.kt` channel → `deepLinkService.dart` → `main.dart _open` → `screens/live/*` | `DeepLinkTarget.parse` | `tests/appium/test_mobile_deeplink.py` | new link kind → `DeepLinkTarget.parse` + `_open` |
 
 ## Key decisions and the reasoning behind them
 - **The guest guard runs before body parsing.** An anonymous guest must always get 403 `GUEST_WRITE_FORBIDDEN`, never a 400 caused by a junk body. The boundary is enforced on the server. Hiding a button in the UI is not a security control.

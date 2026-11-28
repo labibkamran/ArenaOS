@@ -1,4 +1,4 @@
-// Receives nascon:// deep links from the Android activity (cold-start link and links delivered while running)
+// Receives arenaos:// deep links from the Android activity (cold-start link and links delivered while running)
 import 'dart:async';
 
 import 'package:flutter/services.dart';
@@ -14,7 +14,7 @@ class DeepLinkService {
     });
   }
 
-  static const _channel = MethodChannel('nascon/deeplink');
+  static const _channel = MethodChannel('arenaos/deeplink');
   final _links = StreamController<DeepLinkTarget>.broadcast();
 
   Stream<DeepLinkTarget> get links => _links.stream;

@@ -20,14 +20,14 @@ export function canonicalJson(value: unknown): string {
   return `{${keys.map((key) => `${JSON.stringify(key)}:${canonicalJson(record[key])}`).join(",")}}`;
 }
 
-export function signRecord(id: string, payload: unknown, salt: string = env.day1Salt): string {
+export function signRecord(id: string, payload: unknown, salt: string = env.signingSalt): string {
   return createHmac("sha256", Buffer.from(salt, "utf8"))
     .update(Buffer.from(`${id}|${canonicalJson(payload)}`, "utf8"))
     .digest("hex");
 }
 
-export function signDay2(id: string, payload: unknown): string {
-  return signRecord(id, payload, env.day2Salt);
+export function signLive(id: string, payload: unknown): string {
+  return signRecord(id, payload, env.liveSigningSalt);
 }
 
 export function lotsKey(seed: number, leagueId: string, teamId: string): string {

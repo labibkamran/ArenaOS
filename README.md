@@ -118,14 +118,14 @@ Each principle maps to a concrete decision. The full records are in [ADR.md](ADR
 - **Concurrency-safe merchandise store:** variants, scheduled price changes, discount codes, a mock payment gateway (authorize, capture, decline, refund), order states that emit domain events, and **server-side PDF receipts**. In the 20-buyer race for the last unit, exactly one buyer succeeds and stock never goes negative.
 
 ### Live streaming and co-streaming
-- **Stream key lifecycle** (generate, rotate, revoke) with DAY2_SALT signatures. Revoking a key cuts the active ingest.
+- **Stream key lifecycle** (generate, rotate, revoke) with `LIVE_SIGNING_SALT` signatures. Revoking a key cuts the active ingest.
 - **RTMP and WebRTC ingest, HLS and WebRTC playback**, with automatic recording to MinIO and a VOD archive.
 - **4-way co-streaming** with signed invites, host mute, spotlight and kick controls, one ordered chat room per session, and **automatic host handoff** in under 1.5 seconds when the host's presence socket drops.
 - **Live overlays:** the score and the pinned merchandise update over WebSockets without restarting the video.
 
 ### Fan access and engagement
 - **Dynamic QR codes:** the printed short URL never changes, but where it redirects depends on the match state at scan time (preview, live, VOD or a notice page). Each code exports as SVG, PNG or a print-ready PDF.
-- **Deep links:** `nascon://entity/{id}` and `nascon://stream/{id}` open the right screen in the native app, even when the user is signed out.
+- **Deep links:** `arenaos://entity/{id}` and `arenaos://stream/{id}` open the right screen in the native app, even when the user is signed out.
 - **Guest Web Player:** no install, no login wall, WCAG 2.1 AA-minded styling, a guest cart, and progressive registration. On sign-in the guest cart merges atomically and idempotently into the member's cart.
 - **Chat moderation:** leetspeak normalization (`b@d_w0rd` is caught as `badword`), profanity masking, flood detection, and deduplicated kick and mute under concurrent moderators.
 - **Notification bus** with bounded exponential retry and a persistent dead-letter queue (DLQ).
@@ -165,7 +165,7 @@ Everything is open source and self-hosted. There is no Firebase, Supabase or oth
 git clone https://github.com/labibkamran/ArenaOS.git && cd ArenaOS
 cp .env.example .env   # set your own salts; never commit real ones
 
-DAY1_SALT=<s1> DAY2_SALT=<s2> docker compose up -d --build
+SIGNING_SALT=<s1> LIVE_SIGNING_SALT=<s2> docker compose up -d --build
 curl http://localhost:8080/health   # {"status":"ok"}: DB, Redis and media server reachable, baseline seeded
 curl http://localhost:4444/status   # Selenium Grid ready with 3 nodes
 ```
@@ -179,28 +179,28 @@ curl http://localhost:4444/status   # Selenium Grid ready with 3 nodes
 
 The API migrates and seeds itself on first start. `POST /audit/v1/reset` restores the baseline data, including the live demo match `match-m1`, its QR mapping and a guest token.
 
-**Try the fan flow:** open `http://localhost:8080/q/m1-live`. Add the jersey to the guest cart, then press **Send** in the chat. The sign-in modal opens. Sign in as `player@nascon.test` and the cart moves to the account.
+**Try the fan flow:** open `http://localhost:8080/q/m1-live`. Add the jersey to the guest cart, then press **Send** in the chat. The sign-in modal opens. Sign in as `player@arenaos.test` and the cart moves to the account.
 
 ### Environment
 
-All variables are listed in [`.env.example`](.env.example). `DAY1_SALT` and `DAY2_SALT` are read only from the environment and never committed. `PUBLIC_HOST` sets the host used in short URLs and ingest links. `MEDIA_LAN_HOST` sets the server's LAN IP for phone WebRTC.
+All variables are listed in [`.env.example`](.env.example). `SIGNING_SALT` and `LIVE_SIGNING_SALT` are read only from the environment and never committed. `PUBLIC_HOST` sets the host used in short URLs and ingest links. `MEDIA_LAN_HOST` sets the server's LAN IP for phone WebRTC.
 
 ### Demo accounts
 
 | Role | Email | Password |
 |---|---|---|
-| Platform Super-Admin | admin@nascon.test | Nascon@26 |
-| League Organizer (owns `league-alpha-1`) | organizer@nascon.test | Nascon@26 |
-| Club Manager (owns `club-alpha-1`) | manager@nascon.test | Nascon@26 |
-| Player (`player-alpha-1`) | player@nascon.test | Nascon@26 |
-| General Viewer | viewer@nascon.test | Nascon@26 |
+| Platform Super-Admin | admin@arenaos.test | ArenaOS@26 |
+| League Organizer (owns `league-alpha-1`) | organizer@arenaos.test | ArenaOS@26 |
+| Club Manager (owns `club-alpha-1`) | manager@arenaos.test | ArenaOS@26 |
+| Player (`player-alpha-1`) | player@arenaos.test | ArenaOS@26 |
+| General Viewer | viewer@arenaos.test | ArenaOS@26 |
 
 ### Mobile app
 
 - Install `mobile/release/app-release.apk` (Android 10 or later, ARM).
 - To set the server address, tap the gear icon on the sign-in screen. On an emulator use `http://10.0.2.2:8080`. On a phone use `http://<laptop LAN IP>:8080`.
 - To build it yourself: `cd mobile && flutter build apk --release`.
-- Test the deep link with `adb shell am start -W -a android.intent.action.VIEW -d "nascon://entity/match-m1"`.
+- Test the deep link with `adb shell am start -W -a android.intent.action.VIEW -d "arenaos://entity/match-m1"`.
 
 ## Testing and evidence
 
@@ -210,7 +210,7 @@ All variables are listed in [`.env.example`](.env.example). `DAY1_SALT` and `DAY
 
 | Check | Result |
 |---|---|
-| Unit and integration tests (Vitest and Supertest on real PostgreSQL) | 91 test cases |
+| Unit and integration tests (Vitest and Supertest on real PostgreSQL) | 133 test cases, all passing |
 | Line coverage, core platform | fixtures 99.6 · scoring 98.4 · standings 97.2 · store 98.9 · roster 98.8 · rbac 100 |
 | Line coverage, live and fan features | streaming 93.4 · costream 97.5 · qr_guest 99.1 · moderation_dlq 98.9 · observability 100 |
 | Last-unit race: 20 concurrent buyers | 1 × 201, 19 × 409, stock 0, reserved 0 |

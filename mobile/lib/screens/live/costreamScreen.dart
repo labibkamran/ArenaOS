@@ -1,4 +1,4 @@
-// Co-Stream screen opened by nascon://stream/{session} deep links: split-view broadcasters, host badge and unified chat
+// Co-Stream screen opened by arenaos://stream/{session} deep links: split-view broadcasters, host badge and unified chat
 import 'package:flutter/material.dart';
 
 import '../../components/layout/appTopBar.dart';

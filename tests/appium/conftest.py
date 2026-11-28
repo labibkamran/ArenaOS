@@ -1,4 +1,4 @@
-# Appium 2 (UiAutomator2) session against the installed NaSCon APK on the connected Android device
+# Appium 2 (UiAutomator2) session against the installed ArenaOS APK on the connected Android device
 import json
 import os
 import urllib.request

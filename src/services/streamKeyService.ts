@@ -6,7 +6,7 @@ import { env } from "../config/env";
 import { ApiError } from "../middleware/errorHandler";
 import { StreamKeyRequest } from "../validators/streamValidator";
 import { disconnectPublisher } from "./mediaService";
-import { signDay2 } from "./signatureService";
+import { signLive } from "./signatureService";
 
 export interface StreamKeyResult {
   status: number;
@@ -37,7 +37,7 @@ function buildBody(action: string, playerId: string, label: string, streamKey: s
     status,
     ingest_endpoints: active ? ingestEndpoints(streamKey) : null,
     playback_url: active ? playbackUrl(streamKey) : null,
-    signature: signDay2(streamKey, { action, player_id: playerId, status, stream_key: streamKey }),
+    signature: signLive(streamKey, { action, player_id: playerId, status, stream_key: streamKey }),
   };
 }
 

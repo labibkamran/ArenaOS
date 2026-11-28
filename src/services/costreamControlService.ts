@@ -1,4 +1,4 @@
-// Live co-stream controls: disconnect-driven host handoff, DAY2_SALT-signed invites, and host mute/spotlight/kick (FR-3.3)
+// Live co-stream controls: disconnect-driven host handoff, LIVE_SIGNING_SALT-signed invites, and host mute/spotlight/kick (FR-3.3)
 import { timingSafeEqual } from "crypto";
 import { PoolClient } from "pg";
 import { withTransaction } from "../config/db";
@@ -7,7 +7,7 @@ import { Principal } from "../models/userModel";
 import { CostreamState, maxBroadcasters, signedSession } from "./costreamService";
 import { dispatch } from "./notificationService";
 import { forgetQrEntity } from "./qrService";
-import { signDay2 } from "./signatureService";
+import { signLive } from "./signatureService";
 
 export interface CostreamControls {
   muted: string[];
@@ -81,7 +81,7 @@ export async function createInvite(principal: Principal, sessionId: string, play
     const player = await client.query("SELECT 1 FROM players WHERE player_id = $1", [playerId]);
     if (player.rowCount === 0) throw new ApiError(404, "PLAYER_NOT_FOUND", `Player ${playerId} does not exist.`, { player_id: playerId });
     const expiresAt = Date.now() + inviteLifetimeMs;
-    const signature = signDay2(`invite:${sessionId}`, invitePayload(sessionId, playerId, expiresAt));
+    const signature = signLive(`invite:${sessionId}`, invitePayload(sessionId, playerId, expiresAt));
     invite = { session_id: sessionId, player_id: playerId, expires_at: new Date(expiresAt).toISOString(), invite_token: `${playerId}.${expiresAt}.${signature}` };
     return null;
   });
@@ -93,7 +93,7 @@ export function verifyInvite(sessionId: string, playerId: string, token: string)
   const [tokenPlayer, expiresRaw, signature] = token.split(".");
   const expiresAt = Number(expiresRaw);
   if (tokenPlayer !== playerId || !Number.isFinite(expiresAt) || expiresAt < Date.now() || !signature) return false;
-  const expected = Buffer.from(signDay2(`invite:${sessionId}`, invitePayload(sessionId, playerId, expiresAt)), "utf8");
+  const expected = Buffer.from(signLive(`invite:${sessionId}`, invitePayload(sessionId, playerId, expiresAt)), "utf8");
   const given = Buffer.from(signature, "utf8");
   return expected.length === given.length && timingSafeEqual(expected, given);
 }

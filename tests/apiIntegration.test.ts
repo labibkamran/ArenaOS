@@ -323,11 +323,11 @@ describe.skipIf(!hasDatabase)("API integration", () => {
 
   describe("mobile api", () => {
     it("serves the signed-in role views, checkout and guarded sync", async () => {
-      expect((await post("/api/v1/auth/login", { email: "viewer@nascon.test", password: "wrong" })).status).toBe(401);
-      const login = async (email: string) => (await post("/api/v1/auth/login", { email, password: "Nascon@26" })).body.token as string;
-      const viewer = await login("viewer@nascon.test");
-      const manager = await login("manager@nascon.test");
-      const organizer = await login("organizer@nascon.test");
+      expect((await post("/api/v1/auth/login", { email: "viewer@arenaos.test", password: "wrong" })).status).toBe(401);
+      const login = async (email: string) => (await post("/api/v1/auth/login", { email, password: "ArenaOS@26" })).body.token as string;
+      const viewer = await login("viewer@arenaos.test");
+      const manager = await login("manager@arenaos.test");
+      const organizer = await login("organizer@arenaos.test");
       const get = (path: string, token: string) => api.get(path).set("Authorization", `Bearer ${token}`);
       expect((await get("/api/v1/auth/me", viewer)).body.user.role).toBe("viewer");
       const home = await get("/api/v1/home", viewer);

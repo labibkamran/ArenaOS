@@ -1,4 +1,4 @@
-// App entry: builds dependencies, restores the session, starts sync, applies the tenant theme and routes nascon:// deep links
+// App entry: builds dependencies, restores the session, starts sync, applies the tenant theme and routes arenaos:// deep links
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -105,7 +105,7 @@ class _NasconAppState extends State<NasconApp> {
       listenable: auth,
       builder: (context, _) => MaterialApp(
         navigatorKey: _navigator,
-        title: 'NaSCon League',
+        title: 'ArenaOS',
         debugShowCheckedModeBanner: false,
         theme: buildAppTheme(auth.brandColor),
         home: auth.isSignedIn

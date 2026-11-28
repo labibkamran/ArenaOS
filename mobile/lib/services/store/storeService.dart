@@ -55,7 +55,7 @@ class StoreService {
     final safeOrder = receipt.orderId.toLowerCase().replaceAll(RegExp(r'[^a-z0-9-]'), '-');
     final name = 'nascon-receipt-$paidDate-$safeOrder.pdf';
     try {
-      final publicFolder = Directory('/storage/emulated/0/Download/NaSCon');
+      final publicFolder = Directory('/storage/emulated/0/Download/ArenaOS');
       await publicFolder.create(recursive: true);
       final file = File(p.join(publicFolder.path, name));
       await file.writeAsBytes(bytes, flush: true);

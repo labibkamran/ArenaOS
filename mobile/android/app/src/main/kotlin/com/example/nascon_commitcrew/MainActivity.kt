@@ -1,4 +1,4 @@
-// Hosts Flutter and forwards nascon:// deep links (cold start and while running) over a method channel
+// Hosts Flutter and forwards arenaos:// deep links (cold start and while running) over a method channel
 package com.example.nascon_commitcrew
 
 import android.content.Intent
@@ -11,7 +11,7 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "nascon/deeplink").apply {
+        channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "arenaos/deeplink").apply {
             setMethodCallHandler { call, result ->
                 if (call.method == "initialLink") result.success(intent?.data?.toString()) else result.notImplemented()
             }

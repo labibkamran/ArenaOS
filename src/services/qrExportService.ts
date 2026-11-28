@@ -11,7 +11,7 @@ export interface QrExport {
 
 function renderPoster(entityId: string, url: string, png: Buffer): Promise<Buffer> {
   return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({ size: "A4", margin: 56, info: { Title: `NaSCon QR ${entityId}`, Author: "NaSCon League" } });
+    const doc = new PDFDocument({ size: "A4", margin: 56, info: { Title: `ArenaOS QR ${entityId}`, Author: "ArenaOS" } });
     const chunks: Buffer[] = [];
     doc.on("data", (chunk: Buffer) => chunks.push(chunk));
     doc.on("end", () => resolve(Buffer.concat(chunks)));

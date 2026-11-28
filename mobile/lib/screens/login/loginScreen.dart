@@ -66,7 +66,7 @@ class LoginScreen extends StatelessWidget {
                             child: FittedBox(
                               fit: BoxFit.scaleDown,
                               child: Text(
-                              'NaSCon League',
+                              'ArenaOS',
                               maxLines: 1,
                               textAlign: TextAlign.center,
                               style: display?.copyWith(

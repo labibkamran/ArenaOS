@@ -1,4 +1,4 @@
-# Appium 2 deep-link checks (Part II 6.3): nascon:// intents foreground the app on Match Live / Co-Stream, plus a cross-surface chat sync
+# Appium 2 deep-link checks arenaos:// intents foreground the app on Match Live / Co-Stream, plus a cross-surface chat sync
 import os
 import time
 import uuid
@@ -27,7 +27,7 @@ def wait_for_id(mobile, resource_id, timeout=6):
 
 
 def test_entity_link_opens_match_live(mobile):
-    started = open_link(mobile, "nascon://entity/match-m1")
+    started = open_link(mobile, "arenaos://entity/match-m1")
     assert time.monotonic() - started < 2
     wait_for_id(mobile, "match-live-screen")
     score = wait_for_id(mobile, "live-score")
@@ -40,7 +40,7 @@ def test_stream_link_opens_costream(mobile):
         "/audit/v1/costream/session",
         {"session_id": "cs-session-101", "host_player_id": "player-alpha-1", "participants": ["player-alpha-1", "player-alpha-2", "player-beta-1", "player-beta-2"], "layout": "grid_4"},
     )
-    started = open_link(mobile, "nascon://stream/cs-session-101")
+    started = open_link(mobile, "arenaos://stream/cs-session-101")
     assert time.monotonic() - started < 2
     wait_for_id(mobile, "costream-screen")
     wait_for_id(mobile, "costream-grid")
@@ -56,7 +56,7 @@ def test_cross_surface_chat_sync(mobile):
     options.add_argument("--headless=new")
     browser = webdriver.Remote(command_executor=os.environ["GRID_URL"], options=options)
     try:
-        open_link(mobile, "nascon://stream/cs-session-101")
+        open_link(mobile, "arenaos://stream/cs-session-101")
         wait_for_id(mobile, "costream-screen")
         browser.get(f"{web_base}/web/costream/cs-session-101")
         WebDriverWait(browser, 5).until(lambda d: d.find_element(By.CSS_SELECTOR, '[data-testid="chat-message-list"]'))

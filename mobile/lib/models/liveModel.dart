@@ -9,7 +9,7 @@ class DeepLinkTarget {
 
   static DeepLinkTarget? parse(String? raw) {
     final uri = raw == null ? null : Uri.tryParse(raw);
-    if (uri == null || uri.scheme != 'nascon') return null;
+    if (uri == null || uri.scheme != 'arenaos') return null;
     final segments = [
       if (uri.host.isNotEmpty) uri.host,
       ...uri.pathSegments.where((segment) => segment.isNotEmpty),

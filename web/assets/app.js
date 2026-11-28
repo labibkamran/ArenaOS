@@ -259,7 +259,7 @@
     });
     $("add-to-guest-cart-btn").addEventListener("click", addToCart);
     $("checkout-btn").addEventListener("click", () => {
-      if (state.memberToken) setFeedback("cart-feedback", "Your cart is saved — finish checkout in the NaSCon app.", "ok");
+      if (state.memberToken) setFeedback("cart-feedback", "Your cart is saved — finish checkout in the ArenaOS app.", "ok");
       else openAuth({ type: "checkout" }, "Sign in to check out. Everything in your guest cart moves to your account.");
     });
     $("chat-form").addEventListener("submit", async (event) => {

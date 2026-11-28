@@ -33,7 +33,7 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
         icon: Icons.picture_as_pdf,
         iconColor: const Color(0xFF4ADE80),
         title: 'Receipt saved',
-        message: path.contains('/Download/') ? 'Download › NaSCon › ${path.split('/').last}' : 'App storage › ${path.split('/').last}',
+        message: path.contains('/Download/') ? 'Download › ArenaOS › ${path.split('/').last}' : 'App storage › ${path.split('/').last}',
       );
     } catch (_) {
       if (!mounted) return;

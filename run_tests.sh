@@ -15,7 +15,7 @@ if [ -z "${DATABASE_URL:-}" ] && command -v docker >/dev/null 2>&1; then
 fi
 [ -n "${DATABASE_URL:-}" ] || echo "WARNING: no DATABASE_URL and no Docker; integration tests will be skipped."
 
-export DAY1_SALT="${DAY1_SALT:-test-salt}"
-export DAY2_SALT="${DAY2_SALT:-test-salt-2}"
+export SIGNING_SALT="${SIGNING_SALT:-test-salt}"
+export LIVE_SIGNING_SALT="${LIVE_SIGNING_SALT:-test-salt-2}"
 npx vitest run --coverage
 node scripts/coverageByArea.js

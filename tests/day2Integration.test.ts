@@ -16,7 +16,7 @@ import { WebSocket } from "ws";
 const hasDatabase = Boolean(process.env.DATABASE_URL);
 const api = request(app);
 const post = (path: string, body: unknown) => api.post(path).send(body as object);
-const sign = (id: string, payload: unknown) => signRecord(id, payload, env.day2Salt);
+const sign = (id: string, payload: unknown) => signRecord(id, payload, env.liveSigningSalt);
 
 describe.skipIf(!hasDatabase)("Part II integration", () => {
   beforeAll(async () => {
@@ -120,7 +120,7 @@ describe.skipIf(!hasDatabase)("Part II integration", () => {
         entity_status: "in_progress",
         short_url: "http://localhost:8080/q/m1-live",
         target_route: "/web/matches/match-m1/live",
-        deep_link_uri: "nascon://entity/match-m1",
+        deep_link_uri: "arenaos://entity/match-m1",
         scan_count: 1,
         export_formats: {
           svg: "http://localhost:8080/audit/v1/qr/match-m1/export.svg",
@@ -194,7 +194,7 @@ describe.skipIf(!hasDatabase)("Part II integration", () => {
       }
       expect((await api.get("/audit/v1/qr/match-m1?inspect=true").set(guest)).status).toBe(200);
       expect((await post("/api/v1/chat", { chat_room_id: "chat-x", text: "hi" })).status).toBe(401);
-      const login = await api.post("/api/v1/auth/login").set(guest).send({ email: "player@nascon.test", password: "Nascon@26" });
+      const login = await api.post("/api/v1/auth/login").set(guest).send({ email: "player@arenaos.test", password: "ArenaOS@26" });
       expect(login.status).toBe(200);
     });
 
@@ -393,7 +393,7 @@ describe.skipIf(!hasDatabase)("Part II integration", () => {
     it("lets a signed-in member chat and merges the staged guest cart once", async () => {
       const issued = (await post("/api/v1/guest/token", {})).body.guest_token;
       await api.post("/api/v1/guest/cart").set({ Authorization: `Bearer ${issued}` }).send({ variant_id: "var-jersey-001-L", quantity: 2 });
-      const login = await post("/api/v1/auth/login", { email: "player@nascon.test", password: "Nascon@26" });
+      const login = await post("/api/v1/auth/login", { email: "player@arenaos.test", password: "ArenaOS@26" });
       const member = { Authorization: `Bearer ${login.body.token}` };
       const merged = await api.post("/api/v1/cart/merge").set(member).send({ guest_token: issued });
       expect(merged.body.active_cart).toMatchObject({ user_id: "player-alpha-1", total_items: 2 });
@@ -435,7 +435,7 @@ describe.skipIf(!hasDatabase)("Part II integration", () => {
   });
 
   describe("co-stream controls, follow graph and notifications", () => {
-    const loginAs = async (email: string) => (await post("/api/v1/auth/login", { email, password: "Nascon@26" })).body.token as string;
+    const loginAs = async (email: string) => (await post("/api/v1/auth/login", { email, password: "ArenaOS@26" })).body.token as string;
     const startSession = () =>
       post("/audit/v1/costream/session", { session_id: "cs-session-101", host_player_id: "player-alpha-1", participants: ["player-alpha-1", "player-alpha-2", "player-beta-1"], layout: "grid_4" });
 
@@ -444,7 +444,7 @@ describe.skipIf(!hasDatabase)("Part II integration", () => {
       const server = app.listen(0);
       attachLiveSockets(server);
       const port = (server.address() as AddressInfo).port;
-      const token = await loginAs("player@nascon.test");
+      const token = await loginAs("player@arenaos.test");
       const presence = new WebSocket(`ws://127.0.0.1:${port}/ws/costream/cs-session-101?token=${token}`);
       await new Promise((resolve) => presence.once("message", resolve));
       const dropped = Date.now();
@@ -463,15 +463,15 @@ describe.skipIf(!hasDatabase)("Part II integration", () => {
 
     it("lets only the host invite, mute, spotlight and kick, with signed single-player invites", async () => {
       await post("/audit/v1/costream/session", { session_id: "cs-session-101", host_player_id: "player-alpha-1", participants: ["player-alpha-1", "player-alpha-2"], layout: "grid_4" });
-      const host = { Authorization: `Bearer ${await loginAs("player@nascon.test")}` };
-      const manager = { Authorization: `Bearer ${await loginAs("manager@nascon.test")}` };
+      const host = { Authorization: `Bearer ${await loginAs("player@arenaos.test")}` };
+      const manager = { Authorization: `Bearer ${await loginAs("manager@arenaos.test")}` };
       expect((await api.post("/api/v1/costream/cs-session-101/invites").set(manager).send({ player_id: "player-beta-1" })).status).toBe(403);
       const invite = await api.post("/api/v1/costream/cs-session-101/invites").set(host).send({ player_id: "player-beta-1" });
       expect(invite.status).toBe(201);
       expect(invite.body.invite_token).toMatch(/^player-beta-1\.\d+\.[a-f0-9]{64}$/);
       const tampered = invite.body.invite_token.replace(/.$/, (c: string) => (c === "a" ? "b" : "a"));
       await pool.query("UPDATE users SET player_id = 'player-beta-1', tenant_id = 'tenant-beta', club_id = 'club-beta-1' WHERE user_id = 'user-viewer'");
-      const guest = { Authorization: `Bearer ${await loginAs("viewer@nascon.test")}` };
+      const guest = { Authorization: `Bearer ${await loginAs("viewer@arenaos.test")}` };
       expect((await api.post("/api/v1/costream/cs-session-101/join").set(guest).send({ invite_token: tampered })).status).toBe(403);
       const joined = await api.post("/api/v1/costream/cs-session-101/join").set(guest).send({ invite_token: invite.body.invite_token });
       expect(joined.body).toMatchObject({ participant_count: 3, active_participants: ["player-alpha-1", "player-alpha-2", "player-beta-1"] });
@@ -485,7 +485,7 @@ describe.skipIf(!hasDatabase)("Part II integration", () => {
     });
 
     it("keeps follower counts exact under concurrent follow/unfollow bursts and blocks guests", async () => {
-      const tokens = await Promise.all(["player@nascon.test", "manager@nascon.test", "organizer@nascon.test"].map(loginAs));
+      const tokens = await Promise.all(["player@arenaos.test", "manager@arenaos.test", "organizer@arenaos.test"].map(loginAs));
       const burst = tokens.flatMap((token) =>
         Array.from({ length: 10 }, (_, i) =>
           i % 2 === 0
@@ -514,7 +514,7 @@ describe.skipIf(!hasDatabase)("Part II integration", () => {
       const server = app.listen(0);
       attachLiveSockets(server);
       const port = (server.address() as AddressInfo).port;
-      const playerToken = await loginAs("player@nascon.test");
+      const playerToken = await loginAs("player@arenaos.test");
       const checkout = await api
         .post("/api/v1/checkout")
         .set({ Authorization: `Bearer ${playerToken}` })
@@ -523,7 +523,7 @@ describe.skipIf(!hasDatabase)("Part II integration", () => {
       const socket = new WebSocket(`ws://127.0.0.1:${port}/ws/notifications?token=${playerToken}`);
       await new Promise((resolve) => socket.once("open", resolve));
       const received = new Promise<string>((resolve) => socket.once("message", (data) => resolve(String(data))));
-      const managerToken = await loginAs("manager@nascon.test");
+      const managerToken = await loginAs("manager@arenaos.test");
       await api.post("/api/v1/orders/ord-notify-1/status").set({ Authorization: `Bearer ${managerToken}` }).send({ status: "packed" });
       expect(JSON.parse(await received)).toMatchObject({ type: "order_status", order_id: "ord-notify-1", from: "paid", to: "packed" });
       socket.close();
@@ -568,11 +568,11 @@ describe.skipIf(!hasDatabase)("Part II integration", () => {
 
   describe("member live endpoints for the app", () => {
     it("lets a player manage their own key, host a co-stream, scan a QR code and list players", async () => {
-      const login = await post("/api/v1/auth/login", { email: "player@nascon.test", password: "Nascon@26" });
+      const login = await post("/api/v1/auth/login", { email: "player@arenaos.test", password: "ArenaOS@26" });
       const auth = { Authorization: `Bearer ${login.body.token}` };
       const key = await api.post("/api/v1/stream/key").set(auth).send({ action: "generate" });
       expect(key.status).toBe(201);
-      expect(key.body).toMatchObject({ player_id: "player-alpha-1", label: "NaSCon app", status: "active" });
+      expect(key.body).toMatchObject({ player_id: "player-alpha-1", label: "ArenaOS app", status: "active" });
       const match = (await api.get("/api/v1/guest/matches/match-m1")).body;
       expect(match.stream_path).toBe(`live/${key.body.stream_key}`);
       const session = await api.post("/api/v1/costream").set(auth).send({});
@@ -581,7 +581,7 @@ describe.skipIf(!hasDatabase)("Part II integration", () => {
       const view = (await api.get(`/api/v1/guest/costream/${session.body.session_id}`)).body;
       expect(view.participant_streams).toEqual({ "player-alpha-1": `live/${key.body.stream_key}` });
       expect(view.controls).toEqual({ muted: [], spotlight: null });
-      const manager = await post("/api/v1/auth/login", { email: "manager@nascon.test", password: "Nascon@26" });
+      const manager = await post("/api/v1/auth/login", { email: "manager@arenaos.test", password: "ArenaOS@26" });
       expect((await api.post("/api/v1/stream/key").set({ Authorization: `Bearer ${manager.body.token}` }).send({ action: "generate" })).status).toBe(403);
       const scan = await api.get("/api/v1/guest/qr/m1-live");
       expect(scan.body).toMatchObject({ entity_id: "match-m1", target_route: "/web/matches/match-m1/live", scan_count: 1 });

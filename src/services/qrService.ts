@@ -5,7 +5,7 @@ import { env } from "../config/env";
 import { ApiError } from "../middleware/errorHandler";
 import { getScore } from "./eventService";
 import { onAnyMatchChanged } from "./liveHub";
-import { signDay2 } from "./signatureService";
+import { signLive } from "./signatureService";
 
 type EntityType = "match" | "player" | "club" | "costream";
 
@@ -115,10 +115,10 @@ function describe(entry: QrEntry): Record<string, unknown> {
     entity_status: entry.entityStatus,
     short_url: url,
     target_route: route,
-    deep_link_uri: `nascon://entity/${entry.entityId}`,
+    deep_link_uri: `arenaos://entity/${entry.entityId}`,
     scan_count: entry.scanCount,
     export_formats: { svg: `${exportBase}.svg`, png: `${exportBase}.png`, pdf: `${exportBase}.pdf` },
-    signature: signDay2(entry.entityId, { entity_id: entry.entityId, short_url: url, target_route: route }),
+    signature: signLive(entry.entityId, { entity_id: entry.entityId, short_url: url, target_route: route }),
   };
 }
 

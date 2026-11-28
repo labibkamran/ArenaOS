@@ -115,14 +115,14 @@ export const seedPlayers = [
   { player_id: "player-beta-2", tenant_id: "tenant-beta", club_id: "club-beta-1", name: "Faisal Mehmood", position: "mf" },
 ];
 
-export const demoPassword = "Nascon@26";
+export const demoPassword = "ArenaOS@26";
 
 export const seedUsers = [
-  { user_id: "user-admin", email: "admin@nascon.test", display_name: "Platform Admin", role: "super_admin", tenant_id: null, league_id: null, club_id: null, player_id: null },
-  { user_id: "user-organizer", email: "organizer@nascon.test", display_name: "League Organizer", role: "league_organizer", tenant_id: "tenant-alpha", league_id: "league-alpha-1", club_id: null, player_id: null },
-  { user_id: "user-manager", email: "manager@nascon.test", display_name: "Club Manager", role: "club_manager", tenant_id: "tenant-alpha", league_id: null, club_id: "club-alpha-1", player_id: null },
-  { user_id: "user-player", email: "player@nascon.test", display_name: "Ali Raza", role: "player", tenant_id: "tenant-alpha", league_id: null, club_id: "club-alpha-1", player_id: "player-alpha-1" },
-  { user_id: "user-viewer", email: "viewer@nascon.test", display_name: "General Viewer", role: "viewer", tenant_id: "tenant-alpha", league_id: null, club_id: null, player_id: null },
+  { user_id: "user-admin", email: "admin@arenaos.test", display_name: "Platform Admin", role: "super_admin", tenant_id: null, league_id: null, club_id: null, player_id: null },
+  { user_id: "user-organizer", email: "organizer@arenaos.test", display_name: "League Organizer", role: "league_organizer", tenant_id: "tenant-alpha", league_id: "league-alpha-1", club_id: null, player_id: null },
+  { user_id: "user-manager", email: "manager@arenaos.test", display_name: "Club Manager", role: "club_manager", tenant_id: "tenant-alpha", league_id: null, club_id: "club-alpha-1", player_id: null },
+  { user_id: "user-player", email: "player@arenaos.test", display_name: "Ali Raza", role: "player", tenant_id: "tenant-alpha", league_id: null, club_id: "club-alpha-1", player_id: "player-alpha-1" },
+  { user_id: "user-viewer", email: "viewer@arenaos.test", display_name: "General Viewer", role: "viewer", tenant_id: "tenant-alpha", league_id: null, club_id: null, player_id: null },
 ];
 
 export const seedProducts = [

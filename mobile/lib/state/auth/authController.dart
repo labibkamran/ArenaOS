@@ -42,7 +42,7 @@ class AuthController extends ChangeNotifier {
   String? emailProblem(String email) {
     final value = email.trim();
     if (value.isEmpty) return 'Enter your email address.';
-    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(value)) return 'Enter a full email, like name@nascon.test.';
+    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(value)) return 'Enter a full email, like name@arenaos.test.';
     return null;
   }
 

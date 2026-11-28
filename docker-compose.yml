@@ -65,8 +65,8 @@ services:
     ports:
       - "8080:8080"
     environment:
-      DAY1_SALT: ${DAY1_SALT}
-      DAY2_SALT: ${DAY2_SALT}
+      SIGNING_SALT: ${SIGNING_SALT}
+      LIVE_SIGNING_SALT: ${LIVE_SIGNING_SALT}
       JWT_SECRET: ${JWT_SECRET:-}
       PUBLIC_HOST: ${PUBLIC_HOST:-localhost}
       PORT: "8080"

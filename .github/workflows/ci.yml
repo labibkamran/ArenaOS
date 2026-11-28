@@ -11,8 +11,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      DAY1_SALT: ${{ secrets.DAY1_SALT || 'ci-day1-salt-000' }}
-      DAY2_SALT: ${{ secrets.DAY2_SALT || 'ci-day2-salt-000' }}
+      SIGNING_SALT: ${{ secrets.SIGNING_SALT || 'ci-signing-salt-000' }}
+      LIVE_SIGNING_SALT: ${{ secrets.LIVE_SIGNING_SALT || 'ci-live-signing-salt-000' }}
     steps:
       - uses: actions/checkout@v4
 

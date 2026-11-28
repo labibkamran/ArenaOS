@@ -1,4 +1,4 @@
-// QR scanner: reads NaSCon short links (/q/{code}) or nascon:// links, resolves them on the server and opens the right screen
+// QR scanner: reads ArenaOS short links (/q/{code}) or arenaos:// links, resolves them on the server and opens the right screen
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
@@ -34,7 +34,7 @@ class _ScanScreenState extends State<ScanScreen> {
     final code = RegExp(r'/q/([A-Za-z0-9_.-]+)$').firstMatch(raw)?.group(1);
     if (code == null) return null;
     final scan = await AppScope.of(context).live.scan(code);
-    return DeepLinkTarget.parse('nascon://entity/${scan['entity_id']}');
+    return DeepLinkTarget.parse('arenaos://entity/${scan['entity_id']}');
   }
 
   Future<void> _onDetect(BarcodeCapture capture) async {
@@ -53,7 +53,7 @@ class _ScanScreenState extends State<ScanScreen> {
         _ => null,
       };
       if (screen == null) {
-        setState(() => _message = target == null ? 'This is not a NaSCon code.' : 'Player and club pages open on the web player for now.');
+        setState(() => _message = target == null ? 'This is not a ArenaOS code.' : 'Player and club pages open on the web player for now.');
       } else {
         await Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => screen));
         return;
@@ -82,7 +82,7 @@ class _ScanScreenState extends State<ScanScreen> {
             errorBuilder: (context, error) => Center(
               child: Padding(
                 padding: const EdgeInsets.all(AppSpacing.lg),
-                child: Text('Camera unavailable. Allow camera access for NaSCon in Android settings.',
+                child: Text('Camera unavailable. Allow camera access for ArenaOS in Android settings.',
                     textAlign: TextAlign.center, style: text.bodyLarge?.copyWith(color: AppColors.onGlass)),
               ),
             ),

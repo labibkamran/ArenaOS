@@ -5,7 +5,7 @@ import { env } from "../config/env";
 import { ApiError, validationError } from "../middleware/errorHandler";
 import { CostreamRequest } from "../validators/costreamValidator";
 import { forgetQrEntity } from "./qrService";
-import { canonicalJson, signDay2 } from "./signatureService";
+import { canonicalJson, signLive } from "./signatureService";
 
 export const maxBroadcasters = 4;
 const layoutCapacity: Record<string, number> = { solo: 1, grid_2: 2, grid_4: 4, spotlight: 4 };
@@ -60,7 +60,7 @@ export function checkSessionRules(request: CostreamRequest, existing: Set<string
 export function signedSession(state: CostreamState): Record<string, unknown> {
   return {
     ...state,
-    signature: signDay2(state.session_id, {
+    signature: signLive(state.session_id, {
       active_host: state.active_host,
       handoff_occurred: state.handoff_occurred,
       layout: state.layout,

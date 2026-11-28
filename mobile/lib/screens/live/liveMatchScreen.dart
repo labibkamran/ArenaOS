@@ -1,4 +1,4 @@
-// Match Live screen opened by nascon://entity/{match} deep links: works signed out, shows live score and match chat
+// Match Live screen opened by arenaos://entity/{match} deep links: works signed out, shows live score and match chat
 import 'package:flutter/material.dart';
 
 import '../../components/layout/appTopBar.dart';
