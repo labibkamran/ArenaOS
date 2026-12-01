@@ -12,7 +12,7 @@ export const rosterSetupSchema = z
       sport_id: z.string().min(1).max(64),
       transfer_window: z.object({ open: dateString, close: dateString }),
       max_squad_size: z.number().int().min(1).optional(),
-      required_positions: z.record(z.number().int().min(0)).optional(),
+      required_positions: z.record(z.string(), z.number().int().min(0)).optional(),
     }),
     squads: z.array(z.object({ squad_id: idString, club_id: idString, tenant_id: idString, name: z.string().min(1).max(120) })),
     players: z.array(

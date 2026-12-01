@@ -8,7 +8,8 @@ import { onMatchChanged, trackLiveConnection } from "./liveHub";
 import { subscribe } from "./notificationService";
 import { verifyToken } from "./tokenService";
 
-const sockets = new WebSocketServer({ noServer: true });
+// Sockets are server-to-client only (chat is posted over HTTP), so cap inbound frames well below ws's 100 MiB default
+const sockets = new WebSocketServer({ noServer: true, maxPayload: 4 * 1024 });
 const matchRooms = new Map<string, { clients: Set<WebSocket>; unsubscribe: () => void }>();
 
 export async function scoreMessage(matchId: string): Promise<string> {

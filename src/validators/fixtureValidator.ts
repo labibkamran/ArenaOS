@@ -17,7 +17,7 @@ export const fixtureSchema = z.discriminatedUnion("format", [
         withdrawals: z.array(z.object({ team_id: idString, after_round: z.number().int() })).default([]),
         withdrawal_policy: z.enum(["void_all", "forfeit_remaining"]).default("forfeit_remaining"),
       })
-      .default({}),
+      .prefault({}),
   }),
   z.object({
     format: z.literal("swiss"),
@@ -36,17 +36,17 @@ export const fixtureSchema = z.discriminatedUnion("format", [
           )
           .default([]),
       })
-      .default({}),
+      .prefault({}),
   }),
   z.object({
     format: z.literal("single_elim"),
     teams: uniqueTeams(2, 128),
-    params: z.object({ third_place_match: z.boolean().default(false), results }).default({}),
+    params: z.object({ third_place_match: z.boolean().default(false), results }).prefault({}),
   }),
   z.object({
     format: z.literal("double_elim"),
     teams: uniqueTeams(3, 128),
-    params: z.object({ bracket_reset: z.boolean().default(false), results }).default({}),
+    params: z.object({ bracket_reset: z.boolean().default(false), results }).prefault({}),
   }),
 ]);
 
