@@ -12,7 +12,7 @@ export const leagueSchema = z
     fixtures: z.array(z.object({ match_id: idString, home: idString, away: idString })),
     points: z
       .object({ win: z.number().int().default(3), draw: z.number().int().default(1), loss: z.number().int().default(0) })
-      .default({}),
+      .prefault({}),
     tie_break_order: z.array(tieBreakToken).refine((items) => new Set(items).size === items.length).optional(),
     qualification: z.object({ spots: z.number().int().min(1) }),
     lots_seed: z.number().int().optional(),

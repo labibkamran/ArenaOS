@@ -11,7 +11,7 @@ export const offlineSyncSchema = z.object({
         type: z.enum(["score_event", "roster_transfer"]),
         queued_at: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/),
         base_version: z.number().int().min(0),
-        payload: z.record(z.unknown()),
+        payload: z.record(z.string(), z.unknown()),
       }),
     )
     .min(1)

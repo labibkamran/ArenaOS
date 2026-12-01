@@ -27,8 +27,8 @@ export const sportSchema = z
     sport_id: z.string().regex(/^[a-z0-9_-]{2,40}$/),
     name: z.string().min(1).max(80),
     scoring_model: z.enum(["event", "innings", "round"]),
-    periods: z.record(z.unknown()),
-    scoring_events: z.record(z.unknown()),
+    periods: z.record(z.string(), z.unknown()),
+    scoring_events: z.record(z.string(), z.unknown()),
     draw_allowed: z.boolean(),
     overtime: z.object({
       policy: z.enum(["none", "extra_time", "shootout", "golden_score", "super_over"]),
@@ -42,7 +42,7 @@ export const sportSchema = z
       .object({
         min_squad_size: positiveInt,
         max_squad_size: positiveInt,
-        required_positions: z.record(z.number().int().min(0)),
+        required_positions: z.record(z.string(), z.number().int().min(0)),
       })
       .refine((roster) => roster.min_squad_size <= roster.max_squad_size, { path: ["max_squad_size"] }),
   })

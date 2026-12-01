@@ -43,7 +43,7 @@ export const eventSchema = z
       "match_cancel",
       "match_reschedule",
     ]),
-    payload: z.record(z.unknown()),
+    payload: z.record(z.string(), z.unknown()),
   })
   .superRefine((event, ctx) => {
     const result = payloadByType[event.type].safeParse(event.payload);

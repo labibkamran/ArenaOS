@@ -11,7 +11,7 @@ import { parseRequest } from "../validators/requestValidator";
 
 const resetSchema = z.object({
   seed: z.number().int().default(42),
-  stock: z.record(z.number().int().min(0)).default({}),
+  stock: z.record(z.string(), z.number().int().min(0)).default({}),
 });
 
 export async function getHealth(_req: Request, res: Response): Promise<void> {
